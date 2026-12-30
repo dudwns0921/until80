@@ -58,8 +58,9 @@ export class RangeMap {
 
   static async create(el: HTMLElement, at: LL, o: { interactive: boolean; attr: 'bottom-right' | 'top-right'; onPick?: (id: string) => void }): Promise<RangeMap> {
     const [gl, s] = await Promise.all([import('maplibre-gl'), style()]);
-    const map = new gl.Map({ container: el, style: s, center: [at.lng, at.lat], zoom: 15.2, attributionControl: false, interactive: o.interactive, dragRotate: false, pitchWithRotate: false, localIdeographFontFamily: "'Pretendard Variable', 'Apple SD Gothic Neo', sans-serif" });
+    const map = new gl.Map({ container: el, style: s, center: [at.lng, at.lat], zoom: 15.2, attributionControl: false, interactive: o.interactive, dragRotate: false, pitchWithRotate: false, touchPitch: false, localIdeographFontFamily: "'Pretendard Variable', 'Apple SD Gothic Neo', sans-serif" });
     map.addControl(new gl.AttributionControl({ compact: false }), o.attr);
+    map.touchZoomRotate.disableRotation();
     await new Promise<void>((ok, no) => {
       const timer = setTimeout(() => no(new Error('map timeout')), 15_000);
       map.once('load', () => { clearTimeout(timer); ok(); });
@@ -69,6 +70,8 @@ export class RangeMap {
     map.addLayer({ id: 'ring-fill', type: 'fill', source: 'ring', paint: { 'fill-color': '#8ef0a8', 'fill-opacity': 0.07 } });
     map.addLayer({ id: 'ring-line', type: 'line', source: 'ring', paint: { 'line-color': '#8ef0a8', 'line-width': 1.5, 'line-opacity': 0.7 } });
     map.addLayer({ id: 'dots', type: 'circle', source: 'dots', paint: { 'circle-radius': ['case', ['==', ['get', 's'], 'sel'], 7, 5], 'circle-color': ['match', ['get', 's'], 'sel', '#ffffff', 'no', '#a7adb2', '#8ef0a8'], 'circle-stroke-width': 2, 'circle-stroke-color': '#0b0c0d' } });
+    // 두 손가락으로 지도를 키울 때 화면 전체가 커지지 않게 한다. iOS Safari 는 touch-action 만으로 막히지 않는다
+    for (const k of ['gesturestart', 'gesturechange']) el.addEventListener(k, (e) => e.preventDefault(), { passive: false });
     new ResizeObserver(() => map.resize()).observe(el);
     const me = new RangeMap(map, gl, o.onPick ?? (() => {}));
     map.on('zoomend', () => me.tidy());

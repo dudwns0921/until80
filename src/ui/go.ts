@@ -1,8 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { returnRadius, trip, walkMinutes } from '../lib/engine';
 import { decodeGo, type GoState } from '../lib/handoff';
-import { toIcs } from '../lib/ics';
-import { itinerary, type Step } from '../lib/itinerary';
+import { itinerary, type Marks, type Step } from '../lib/itinerary';
 import { adjust, left, start, type Session } from '../lib/session';
 import { addNote, load, save } from '../lib/store';
 import type { Place, Region, Station } from '../lib/types';
@@ -19,7 +18,7 @@ const sheet = $('sheet');
 const MIN = 60_000;
 const KEY = 'until80-go';
 /** 신호가 끊겨도 이어지도록 고른 곳까지 통째로 이 기기에 둔다. */
-type Trip = { hash: string; go: GoState; place: Place; station: Station; m: number; week: string; openedAt: number; session?: Session; longer?: boolean; ended?: boolean; told?: string[] };
+type Trip = { hash: string; go: GoState; place: Place; station: Station; m: number; week: string; openedAt: number; session?: Session; longer?: boolean; ended?: boolean; told?: string[]; marks?: Marks };
 
 let t: Trip | undefined;
 let view = '';
@@ -40,10 +39,16 @@ async function read(): Promise<Trip | undefined> {
   const near = station?.near.find((n) => n.place === go.place) ?? (go.place ? undefined : station?.near[0]);
   const place = r.places.find((p) => p.id === near?.place);
   if (!station || !near || !place) return undefined;
-  return { hash: location.hash, go, place, station, m: near.m, week: r.week, openedAt: Date.now() };
+  // 충전 중에 다른 곳을 다시 골랐으면, 꽂은 시각과 끝나는 시각은 그대로 이어 간다.
+  const going = old && !old.ended && old.session && old.station.id === station.id && Date.now() < old.session.endsAt ? old.session : undefined;
+  // 새로 고른 곳으로는 지금 출발한다
+  return { hash: location.hash, go, place, station, m: near.m, week: r.week, openedAt: Date.now(), session: going, marks: going ? { leave: Date.now() } : undefined };
 }
 
-const steps = (x: Trip): Step[] => itinerary(x.session!, x.place, x.m, x.longer ? 60 : x.go.stay);
+/** 같은 충전소와 남은 시간으로 처음 화면을 연다. 고르면 이 충전을 이어서 센다. */
+const again = (x: Trip) => `${base}?${new URLSearchParams({ r: x.go.region, s: x.station.id, left: String(Math.max(1, left(x.session!, Date.now()))) })}`;
+const out = (x: Trip) => `<div class="two"><a class="sub" href="${esc(again(x))}">다른 곳 고르기</a><button class="sub" data-stop>그만하기</button></div>`;
+const steps = (x: Trip): Step[] => itinerary(x.session!, x.place, x.m, x.longer ? 60 : x.go.stay, x.marks);
 
 function why(x: Trip) {
   const b = x.place.best;
@@ -89,7 +94,7 @@ function follow() {
     if (far(p, t.station) > 3000) { me = undefined; return say('충전소에서 멀리 있어요. 시각으로만 알려 드려요'); }
     const first = !me;
     me = steady(me, p, coords.accuracy);
-    if (first) say('원이 나에게 닿으면 돌아설 때예요');
+    if (first) say('');
     tick();
   }, () => { navigator.geolocation.clearWatch(watch); watch = 0; me = undefined; say('위치를 쓸 수 없어요. 시각대로 움직이면 돼요'); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20_000 });
   void (navigator as any).wakeLock?.request('screen').catch(() => {});
@@ -112,7 +117,8 @@ function tick() {
   const plan = at('turnback');
   // 내 자리를 알면 거기서 걸어 돌아올 시간으로, 모르면 고른 곳까지의 시간으로 센다.
   const walk = walkMinutes(me ? far(me, t.station) : t.m) * MIN;
-  const turn = plan === undefined ? undefined : me ? done - walk - 2 * MIN : plan;
+  const marks = t.marks ?? {};
+  const turn = plan === undefined ? undefined : marks.turnback ?? (me ? done - walk - 2 * MIN : plan);
   const radius = returnRadius((done - now) / MIN);
   map?.live(t.station, radius, me, turn === undefined || now >= turn);
   const latest = done - walk - 2 * MIN;
@@ -122,17 +128,27 @@ function tick() {
     frame('done', `<h1>충전이 끝났어요<br>출발하세요</h1><p class="d">급속충전구역에는 ${kst(at('limit')!)}까지만 머물 수 있어요</p><form class="why" id="note"><label class="field" style="margin-top:0">AI는 ${esc(t.place.name)}에 가 본 적이 없어요. 가 보니 어땠어요?<input name="text" maxlength="60" value="${esc(n?.text ?? '')}" placeholder="직접 본 한 줄" autocomplete="off"></label><p class="hint">이 기기에만 남고, 이 충전소에 다시 오면 보여 드려요</p><button class="btn">다녀왔어요</button></form><div class="two"><button class="sub" data-skip>안 갔어요</button><button class="sub" data-fix>아직 충전 중이에요</button></div>`, true);
     return;
   }
+  if (marks.car !== undefined) {
+    if (frame('car', `<p class="k">충전 끝까지</p><p class="n" id="num" role="text"></p><p class="d" id="rd"></p><div class="bar"><i class="b"></i></div><button class="sub one" data-fix>충전기에 뜬 시간으로 맞추기</button>${out(t)}<p class="msg">출처: GenRank.com · ${weekText(t.week)}</p>`)) bar(0);
+    const ms = done - now;
+    if (ms > MIN) digits($('num'), Math.ceil(ms / MIN), '분'); else digits($('num'), Math.ceil(ms / 1000), '초');
+    $('rd').textContent = `차에 도착했어요. 충전은 ${kst(done)}에 끝나요`;
+    bar((now - t.session.startedAt) / (done - t.session.startedAt));
+    return;
+  }
   if (turn === undefined || now >= turn) {
     const lateBy = Math.ceil((now + walk - done) / MIN);
-    const canStay = !me && turn !== undefined && !t.longer && now < latest - MIN;
-    if (turn !== undefined) tell('turnback', '지금 돌아서세요');
-    if (frame(`turn${canStay ? 1 : 0}`, `<h1 id="tt"></h1><p class="d" id="td"></p><div class="bar"><i class="b"></i></div><a class="btn" style="margin-top:16px" href="${esc(kakaoWalk(t.place, t.station))}" target="_blank" rel="noopener">차까지 길 찾기</a>${canStay ? `<button class="sub one" data-longer>아직 안 나왔어요</button>` : ''}<button class="sub one" data-fix>충전기에 뜬 시간으로 맞추기</button><p class="msg">출처: GenRank.com · ${weekText(t.week)}</p>`, true)) bar(0);
-    $('tt').textContent = turn === undefined ? '이번엔 차에서 쉬세요' : '지금 돌아서세요';
+    const back = marks.turnback !== undefined;
+    const canStay = !me && !back && turn !== undefined && !t.longer && now < latest - MIN;
+    if (turn !== undefined && !back) tell('turnback', '지금 돌아서세요');
+    if (frame(`turn${canStay ? 1 : 0}${back ? 'b' : ''}`, `<h1 id="tt"></h1><p class="d" id="td"></p><div class="bar"><i class="b"></i></div><a class="btn" style="margin-top:16px" href="${esc(kakaoWalk(t.place, t.station))}" target="_blank" rel="noopener">차까지 길 찾기</a>${turn !== undefined ? `<button class="sub one" data-mark="car">차에 도착했어요</button>` : ''}${canStay ? `<button class="sub one" data-longer>아직 안 나왔어요</button>` : ''}<button class="sub one" data-fix>충전기에 뜬 시간으로 맞추기</button>${turn === undefined ? out(t) : `<button class="sub one" data-stop>그만하기</button>`}<p class="msg">출처: GenRank.com · ${weekText(t.week)}</p>`, true)) bar(0);
+    $('tt').textContent = turn === undefined ? '이번엔 차에서 쉬세요' : back ? '차로 돌아가는 중이에요' : '지금 돌아서세요';
     $('td').textContent = turn === undefined ? '남은 시간 안에 다녀오기 어려워요' : lateBy > 0 ? `지금 나와도 충전이 ${lateBy}분 먼저 끝나요` : `걸어서 약 ${walk / MIN}분, 충전은 ${kst(done)}에 끝나요`;
     bar((now - t.session.startedAt) / (done - t.session.startedAt));
     return;
   }
-  frame('run', `<p class="k">돌아설 때까지</p><p class="n" id="num" role="text"></p><p class="d" id="rd"></p><div class="bar"><i class="a"></i><i class="b"></i></div><ol class="steps" id="steps"></ol><a class="btn" href="${esc(kakaoWalk(t.station, t.place))}" target="_blank" rel="noopener">카카오맵으로 길 찾기</a><div class="two"><button class="sub" data-ics>달력에 알람 담기</button><button class="sub" data-me>내 위치 켜기</button></div><button class="sub one" data-fix>충전 시간 고치기</button><p class="msg" id="msg" role="status">지도의 원은 지금 걸어서 돌아올 수 있는 거리예요. 화면을 끄면 소리가 안 나니 알람은 달력에 담아 주세요</p>${why(t)}`);
+  const next = marks.arrive === undefined ? 'arrive' : 'turnback';
+  frame(`run-${next}`, `<p class="k">돌아설 때까지</p><p class="n" id="num" role="text"></p><p class="d" id="rd"></p><div class="bar"><i class="a"></i><i class="b"></i></div><ol class="steps" id="steps"></ol>${why(t)}<a class="btn" href="${esc(kakaoWalk(t.station, t.place))}" target="_blank" rel="noopener">카카오맵으로 길 찾기</a><button class="sub one" data-mark="${next}">${next === 'arrive' ? `${esc(t.place.name)}에 도착했어요` : '지금 돌아설게요'}</button><div class="two"><button class="sub" data-me>내 위치 켜기</button><button class="sub" data-fix>충전 시간 고치기</button></div>${out(t)}<p class="msg" id="msg" role="status">지도의 원은 지금 걸어서 돌아올 수 있는 거리예요. 화면을 켜 두면 돌아설 때 소리로 알려 드려요</p>`);
   const ms = turn - now;
   if (ms > MIN) digits($('num'), Math.ceil(ms / MIN), '분'); else digits($('num'), Math.ceil(ms / 1000), '초');
   $('rd').textContent = me ? `지금 자리에서 ${kst(turn)}에 돌아서면 돼요` : `${kst(turn)}에 나오면 돼요. 충전은 ${left(t.session, now)}분 남았어요`;
@@ -173,19 +189,14 @@ sheet.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button');
   if (!b || !t) return;
   wake();
-  if (b.dataset.ago !== undefined) { t.session = start(Date.now() - Number(b.dataset.ago) * MIN, t.go.minutes); t.told = []; store(); tick(); }
+  if (b.dataset.ago !== undefined) { t.session = start(Date.now() - Number(b.dataset.ago) * MIN, t.go.minutes); t.told = []; t.marks = {}; store(); tick(); }
+  // 예상보다 빨리 가거나 일찍 돌아서면, 누른 시각부터 뒤 일정을 다시 짠다
+  if (b.dataset.mark) { t.marks = { ...t.marks, [b.dataset.mark]: Date.now() }; store(); tick(); }
   if ('fix' in b.dataset) { $<HTMLFormElement>('fix').reset(); $<HTMLDialogElement>('d-fix').showModal(); }
   if ('longer' in b.dataset) { t.longer = true; t.told = t.told?.filter((x) => x !== 'turnback'); store(); tick(); }
   if ('me' in b.dataset) follow();
   if ('skip' in b.dataset) finish();
-  if ('ics' in b.dataset) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([toIcs(steps(t).filter((s) => s.at > Date.now()))], { type: 'text/calendar' }));
-    a.download = 'until80.ics';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-    $('msg').textContent = '받은 파일을 열면 알람이 달력에 들어가요. 시간을 고치면 다시 담아 주세요';
-  }
+  if ('stop' in b.dataset && confirm('이 일정을 그만할까요? 충전 시간 알림도 멈춰요')) finish();
 });
 function finish() { if (t) { t.ended = true; store(); } location.href = base; }
 sheet.addEventListener('submit', (e) => {
@@ -220,7 +231,7 @@ async function boot() {
   setInterval(tick, 1000);
   const x = t;
   void notice.watch(async () => {
-    const m = await RangeMap.create($('map'), x.station, { interactive: false, attr: 'top-right' });
+    const m = await RangeMap.create($('map'), x.station, { interactive: true, attr: 'top-right' });
     m.show(x.station, 0, [{ id: x.place.id, lat: x.place.lat, lng: x.place.lng, state: 'sel', above: x.place.lat > x.station.lat, html: `${esc(x.place.name)}<small>걸어서 약 ${walkMinutes(x.m)}분</small>`, label: x.place.name }], { top: 60, right: 80, bottom: 100, left: 80 });
     map = m;
     tick();

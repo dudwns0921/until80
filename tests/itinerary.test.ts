@@ -47,6 +47,31 @@ describe('itinerary', () => {
   });
 });
 
+describe('직접 마친 단계', () => {
+  it('일찍 도착하면 머물기와 돌아서기가 앞당겨진다', () => {
+    const steps = itinerary(start(T0, 40), place(), 270, 10, { arrive: T0 + 3 * MIN });
+    expect(times(steps)).toEqual(['leave 10:00', 'arrive 10:03', 'turnback 10:13', 'car 10:19', 'done 10:40', 'limit 11:00']);
+  });
+  it('일찍 돌아서면 그 시각부터 차까지 걷는다', () => {
+    const steps = itinerary(start(T0, 40), place(), 270, 10, { arrive: T0 + 6 * MIN, turnback: T0 + 9 * MIN });
+    expect(times(steps)).toEqual(['leave 10:00', 'arrive 10:06', 'turnback 10:09', 'car 10:15', 'done 10:40', 'limit 11:00']);
+    expect(steps[2].text).toBe('차로 돌아섰어요');
+    expect(steps[1].text).not.toContain('머물기');
+  });
+  it('차에 일찍 오면 그 시각을 쓴다', () => {
+    const steps = itinerary(start(T0, 40), place(), 270, 10, { arrive: T0 + 6 * MIN, turnback: T0 + 9 * MIN, car: T0 + 13 * MIN });
+    expect(times(steps)).toContain('car 10:13');
+    expect(steps.find((s) => s.kind === 'car')!.text).toBe('차에 도착했어요');
+  });
+  it('충전 중에 다시 고르면 지금 출발한다', () => {
+    const steps = itinerary(start(T0, 40), place(), 270, 10, { leave: T0 + 15 * MIN });
+    expect(times(steps)).toEqual(['leave 10:15', 'arrive 10:21', 'turnback 10:31', 'car 10:37', 'done 10:40', 'limit 11:00']);
+  });
+  it('빠듯해서 다녀오는 일정이 없어도, 이미 갔다면 일정을 보여 준다', () => {
+    expect(times(itinerary(start(T0, 14), place(), 270, 10, { arrive: T0 + 4 * MIN }))[0]).toBe('leave 10:00');
+  });
+});
+
 describe('일정 문장', () => {
   const text = (p: Place) => itinerary(start(T0, 24), p, 270, 10).map((s) => s.text).join('\n');
 

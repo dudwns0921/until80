@@ -40,13 +40,18 @@ adb('root'); adb('wait-for-device'); adb('reverse', 'tcp:4321', 'tcp:4321');
 inject('EV_BATTERY_LEVEL', 51000); inject('EV_CHARGE_STATE', 3); inject('EV_CHARGE_TIME_REMAINING', 0);
 sh('am', 'force-stop', '--user', user, APP); start(); await wait(5000);
 ok('시작: 충전소 고르기', (await now()).mode === 'near', JSON.stringify(await now())); shot('1-near');
+sh('cmd', 'location', 'set-location-enabled', 'true', '--user', user); adb('emu', 'geo', 'fix', '127.0559', '37.5446');
+await run(`document.getElementById('near').click()`);
+for (let i = 0; i < 9; i++) { await wait(1000); adb('emu', 'geo', 'fix', '127.0559', '37.5446'); if (/가까운 순서/.test(await run(`document.getElementById('near-note').textContent`))) break; }
+ok('현위치', /가까운 순서/.test(await run(`document.getElementById('near-note').textContent`)), await run(`document.querySelector('#chargers').innerText.split('\\n')[0]`));
+ok('차 안인 것을 안다', await run(`document.documentElement.classList.contains('in-car')`));
 await run(`document.querySelector('#chargers button, #chargers a').click()`); await wait(3500);
 const a = await now(); ok('충전 전: 내 차 배터리', /내 차 34%에서 80%/.test(a.car), JSON.stringify(a)); shot('2-before');
 
 inject('EV_CHARGE_STATE', 1); inject('EV_CHARGE_TIME_REMAINING', 41 * 60 + 30); await wait(1500);
 const b = await now(); ok('충전 중: 차가 알려 준 시간', b.min.startsWith('41') && /차가 알려 준/.test(b.car), JSON.stringify(b)); shot('3-charging');
 
-await run(`[...document.querySelectorAll('#say .src a')].at(-1).click()`); await wait(6000); shot('4-answer');
+await run(`[...document.querySelectorAll('#say .src a')].at(-1).click()`); await wait(150); shot('4-loading'); await wait(6000); shot('4-answer');
 const raw = (await pages()).find((p) => p.url.includes('genrank.com'));
 ok('답변 원문이 차 안에서 열림', !!raw, raw ? `${raw.title} ${decodeURI(raw.url)}` : '');
 sh('input', 'keyevent', 'BACK'); await wait(1500);

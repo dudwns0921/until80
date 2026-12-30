@@ -40,3 +40,6 @@ dialog h2{font-size:25px;letter-spacing:-.04em}
 
 .tally span{display:block;font-size:19px;font-weight:600;color:var(--mid)}.tally b{color:var(--go);font-weight:700}.tally i{display:flex;gap:9px;margin-top:9px}.tally u{display:flex;gap:2px;flex:1;text-decoration:none}.tally s{flex:1;height:7px;border-radius:2px;background:#33383c}.tally .on{background:var(--go)}
 @media (max-width:900px){.tally span{font-size:17px}.tally i{gap:7px}}
+
+/* 지도 위(이름표 단추 포함)에서 시작한 손가락 동작은 지도만 움직인다 */
+.maplibregl-map,.maplibregl-map *{touch-action:none}

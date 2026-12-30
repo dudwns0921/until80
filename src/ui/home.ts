@@ -30,6 +30,11 @@ for (const f of saved.favs) seen.set(f.station, f.seenWeek);
 
 let live: Live | undefined; // 차량 앱이 알려 준 값. 있으면 직접 넣은 값보다 먼저다
 const car = (): Car => live ?? saved.car ?? { cap: EXAMPLE.cap, now: EXAMPLE.now, target: EXAMPLE.target };
+let typed: number | undefined; // 직접 맞춘 충전 시간. 이번 충전에만 쓰므로 저장하지 않는다
+let going: { station: string; left: number } | undefined; // 휴대폰 일정에서 다른 곳을 고르러 왔을 때 남은 충전 시간
+/** 차량 앱 안에서 열렸나. 앱이 user agent 끝에 이름을 붙인다. */
+const inCar = /\buntil80-aaos\b/.test(navigator.userAgent);
+document.documentElement.classList.toggle('in-car', inCar);
 const phone = () => matchMedia('(max-width: 900px)').matches;
 
 async function getRegion(slug: string): Promise<Region> {
@@ -67,14 +72,19 @@ function draw() {
   const go = $<HTMLButtonElement>('go');
   const need = best && !fits ? best.walk * 2 + best.stay + 2 : 0;
   const walk = $<HTMLAnchorElement>('walk');
-  walk.hidden = !fits;
+  walk.hidden = !fits || inCar;
+  $('own').hidden = !!live;
   if (fits) walk.href = kakaoWalk(station, fits.place);
   go.hidden = !fits && !(need && need <= 60);
-  go.textContent = fits ? (phone() ? '이 일정으로 출발하기' : '휴대폰으로 가져가기') : `${need}분으로 맞춰 보기`;
+  go.textContent = fits ? (phone() && !inCar ? '이 일정으로 출발하기' : '휴대폰으로 가져가기') : `${need}분으로 맞춰 보기`;
+
+  // 내리면 차 화면이 꺼지므로, 충전소를 고르자마자 휴대폰으로 넘길 수 있게 한다
+  $('hand').hidden = !fits;
+  if (fits) $('hand-code').innerHTML = qrSvg(goUrl(fits));
 
   const c = car();
   $('stn').textContent = station.name;
-  $('carline').textContent = live ? `${live.done ? '충전 끝' : live.left ? '충전 중, 차가 알려 준 시간' : `내 차 ${c.now}%에서 ${c.target}%까지`} · ${station.kw}kW` : saved.car?.typed ? `직접 넣은 시간 · ${station.kw}kW` : `${saved.car ? '넣은 배터리' : '예시 차량'} ${c.now}%에서 ${c.target}%까지 · ${station.kw}kW`;
+  $('carline').textContent = going && !live && !typed ? `충전 중, 남은 시간 · 급속 ${station.kw}kW` : live ? `${live.done ? '충전 끝' : live.left ? '충전 중, 차가 알려 준 시간' : `내 차 ${c.now}%에서 ${c.target}%까지`} · 급속 ${station.kw}kW` : typed ? `직접 맞춘 시간 · 급속 ${station.kw}kW` : `${saved.car ? '넣은 배터리' : '예시 차량'} ${c.now}%에서 ${c.target}%까지 · 급속 ${station.kw}kW`;
   $('bat').style.setProperty('--n', String(c.now / 100));
   $('bat').style.setProperty('--t', String(Math.max(c.now, c.target) / 100));
   const fav = saved.favs.some((f) => f.station === station.id);
@@ -95,7 +105,7 @@ function draw() {
     html: `${esc(x.place.name.length > 14 ? `${x.place.name.slice(0, 13)}…` : x.place.name)}<small>${x.fits ? `${x.walk}분` : `${x.short}분 모자라요`}</small>`,
     label: `${x.place.name}, ${x.fits ? `걸어서 약 ${x.walk}분` : `${x.short}분 모자라요`}`,
   }));
-  map.show(station, reach(cat, minutes), pins, phone() ? { top: 122, right: 84, bottom: 148, left: 84 } : { top: 110, right: 110, bottom: 200, left: 150 });
+  map.show(station, reach(cat, minutes), pins, phone() ? { top: 122, right: 84, bottom: 148, left: 84 } : { top: 110, right: 290, bottom: 200, left: 200 });
 }
 
 function news() {
@@ -112,8 +122,9 @@ function news() {
 function timeFromCar() {
   if (live?.left) return void (minutes = live.left);
   if (live?.done) return void (minutes = 5);
+  if (typed) return void (minutes = typed);
+  if (going?.station === station.id) return void (minutes = going.left);
   const c = car();
-  if (c.typed) return void (minutes = c.typed);
   const r = chargeMinutes({ capacityKwh: c.cap, nowPct: c.now, targetPct: c.target, chargerKw: station.kw });
   if (!('error' in r)) minutes = Math.max(5, r.minutes);
   else if (live) minutes = 5; // 차가 이미 다 찼다
@@ -123,6 +134,8 @@ async function open(slug: string, id: string, chosen = true) {
   const r = region?.slug === slug ? region : await getRegion(slug);
   const s = r.stations.find((x) => x.id === id);
   if (!s) throw new Error('station');
+  if (station?.id !== s.id) typed = undefined;
+  if (going && going.station !== s.id) going = undefined;
   region = r;
   station = s;
   root.dataset.mode = 'rec';
@@ -146,7 +159,7 @@ Object.assign(window, {
   },
 });
 
-const setMinutes = (n: number) => { minutes = Math.min(60, Math.max(5, n)); draw(); };
+const setMinutes = (n: number) => { typed = minutes = Math.min(60, Math.max(5, Math.round(n) || 5)); draw(); };
 $('dial').addEventListener('input', (e) => setMinutes(Number((e.target as HTMLInputElement).value)));
 document.querySelectorAll<HTMLElement>('[data-d]').forEach((b) => b.addEventListener('click', () => setMinutes(minutes + Number(b.dataset.d))));
 document.querySelectorAll<HTMLElement>('[data-cat]').forEach((b) => b.addEventListener('click', () => { cat = b.dataset.cat as Cat; picked = ''; draw(); }));
@@ -186,16 +199,23 @@ $('star').addEventListener('click', () => {
   news();
 });
 
+function goUrl(c: Choice): string {
+  const url = new URL(`${base}go/`, location.href);
+  url.hash = encodeGo({ region: region.slug, station: station.id, place: c.place.id, minutes, stay: c.stay });
+  return url.href;
+}
+function qrSvg(text: string): string {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+}
+$('hand').addEventListener('click', () => $('go').click());
 $('go').addEventListener('click', () => {
   const c = current();
   if (!c) return setMinutes(list[0].walk * 2 + list[0].stay + 2);
-  const url = new URL(`${base}go/`, location.href);
-  url.hash = encodeGo({ region: region.slug, station: station.id, place: c.place.id, minutes, stay: c.stay });
-  if (phone()) return void (location.href = url.href);
-  const qr = qrcode(0, 'M');
-  qr.addData(url.href);
-  qr.make();
-  $('code').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  if (phone() && !inCar) return void (location.href = goUrl(c));
+  $('code').innerHTML = qrSvg(goUrl(c));
   $('qr-p').textContent = `${c.place.name}까지 가는 길과 돌아설 시각이 넘어가요. 충전기를 꽂고 휴대폰에서 시작을 누르세요.`;
   $<HTMLDialogElement>('d-qr').showModal();
 });
@@ -213,9 +233,6 @@ const msg = (t: string) => { $('find-msg').textContent = t; };
 const favRows = () => rows(saved.favs.map((f) => ({ slug: f.region, id: f.station, name: f.name, note: f.seenWeek < root.dataset.week! ? '단골 충전소 · 새 주 자료가 나왔어요' : '단골 충전소', hot: f.seenWeek < root.dataset.week! })));
 
 $('where').addEventListener('click', () => {
-  const f = $<HTMLFormElement>('carf');
-  const c = car();
-  for (const k of ['now', 'target', 'cap', 'typed'] as const) (f.elements.namedItem(k) as HTMLInputElement).value = String(c[k] ?? '');
   $<HTMLInputElement>('find').value = '';
   $('car-msg').textContent = '';
   msg('위치는 이 기기에서만 쓰고 보내지 않아요');
@@ -257,8 +274,8 @@ async function showNear(at: { lat: number; lng: number }) {
   const own = mine === at;
   $('chargers').innerHTML = nearHtml(hits, saved.favs.map((f) => f.station), own);
   $('near-note').textContent = own
-    ? hits[0].m > 1500 ? '가까운 곳에 AI 추천이 있는 급속충전소가 없어서, 조금 먼 곳까지 찾았어요' : '지금 위치에서 가까운 순서예요'
-    : '충전 끝나기 전에 걸어서 다녀올, AI가 많이 추천한 곳을 골라 드려요';
+    ? hits[0].m > 1500 ? '가까운 곳에 AI 추천이 있는 급속충전소가 없어서, 조금 먼 곳까지 찾았어요' : '지금 위치에서 가까운 급속충전소 순서예요'
+    : '급속충전이 끝나기 전에 걸어서 다녀올, AI가 많이 추천한 곳을 골라 드려요';
   drawNear(at);
 }
 async function choose(slug: string, id: string) {
@@ -272,8 +289,13 @@ $('chargers').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-s]');
   if (b) void pickStation(b.dataset.r!, b.dataset.s!);
 });
+const noGeo = (e: GeolocationPositionError) =>
+  e.code === e.PERMISSION_DENIED
+    ? `${inCar ? '차 설정에서 이 앱의' : '브라우저 설정에서'} 위치 권한을 허용하거나, 이름으로 찾아 주세요`
+    : `위치를 찾지 못했어요. ${inCar ? '차' : '기기'} 설정에서 위치가 켜져 있는지 보거나, 이름으로 찾아 주세요`;
 /** 위치는 이 기기 밖으로 나가지 않는다. */
-function locate() {
+/** auto 는 첫 화면에서 스스로 찾을 때. 그사이 충전소를 골랐으면 화면을 바꾸지 않는다. */
+function locate(auto = false) {
   const b = $('near');
   if (!navigator.geolocation) return tell('이 기기에서는 위치를 쓸 수 없어요. 이름으로 찾아 주세요');
   if (b.getAttribute('aria-busy') === 'true') return;
@@ -281,11 +303,12 @@ function locate() {
   notice.say('위치를 찾는 중이에요');
   navigator.geolocation.getCurrentPosition(({ coords }) => {
     mine = steady(mine, { lat: coords.latitude, lng: coords.longitude }, coords.accuracy * 2, 100);
+    if (auto && !nearMode()) { b.setAttribute('aria-busy', 'false'); return notice.hide(); }
     if (location.search) history.pushState(null, '', location.pathname);
     showNear(mine).then(() => notice.hide()).catch(() => tell('충전소 목록을 받지 못했어요. 잠시 뒤 다시 해 주세요')).finally(() => b.setAttribute('aria-busy', 'false'));
-  }, () => { b.setAttribute('aria-busy', 'false'); tell('위치를 쓸 수 없어요. 이름으로 찾아 주세요'); }, { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 });
+  }, (e) => { b.setAttribute('aria-busy', 'false'); if (auto && !nearMode()) return notice.hide(); tell(noGeo(e)); }, { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 });
 }
-$('near').addEventListener('click', locate);
+$('near').addEventListener('click', () => locate());
 $('search').addEventListener('click', () => { $('where').click(); $('find').focus(); });
 $('other').addEventListener('click', () => {
   history.pushState(null, '', location.pathname);
@@ -304,7 +327,7 @@ $('here').addEventListener('click', () => {
       rows([...all.list].sort((a, b) => far(a) - far(b)).slice(0, 6).map((r) => ({ slug: r[0], id: r[1], name: r[2], note: `${far(r) < 1 ? `${Math.round(far(r) * 100) * 10}m` : `${far(r).toFixed(1)}km`} · ${r[4]}kW · 근처 ${r[7]}곳` })));
       msg('가까운 순서예요');
     } catch { if (me === turn) msg('충전소 목록을 받지 못했어요. 잠시 뒤 다시 해 주세요'); }
-  }, () => { if (me === turn) msg('위치를 쓸 수 없어요. 이름으로 찾아 주세요'); }, { timeout: 10_000, maximumAge: 60_000 });
+  }, (e) => { if (me === turn) msg(noGeo(e)); }, { timeout: 10_000, maximumAge: 60_000 });
 });
 $('found').addEventListener('click', async (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-s]');
@@ -313,25 +336,57 @@ $('found').addEventListener('click', async (e) => {
   try { await choose(b.dataset.r!, b.dataset.s!); $<HTMLDialogElement>('d-set').close(); }
   catch { msg('이 충전소를 열지 못했어요. 다른 충전소를 골라 주세요'); }
 });
+// ---- 충전 시간 넣기
+$('own').addEventListener('click', () => {
+  const f = $<HTMLFormElement>('carf');
+  const c = car();
+  for (const k of ['now', 'target', 'cap'] as const) (f.elements.namedItem(k) as HTMLInputElement).value = String(c[k]);
+  ($<HTMLFormElement>('timef').elements.namedItem('typed') as HTMLInputElement).value = String(minutes);
+  $('car-msg').textContent = '';
+  $<HTMLDialogElement>('d-time').showModal();
+});
+$('timef').addEventListener('submit', (e) => {
+  e.preventDefault();
+  picked = '';
+  const n = Number(new FormData(e.target as HTMLFormElement).get('typed'));
+  cat = topCat(region, station, n, saved.visited); // 새 시간에 갈 수 있는 종류부터 보인다
+  setMinutes(n);
+  $<HTMLDialogElement>('d-time').close();
+});
 $('carf').addEventListener('submit', (e) => {
   e.preventDefault();
   const d = new FormData(e.target as HTMLFormElement);
   const v = (k: string) => Number(d.get(k));
-  const c: Car = { cap: v('cap'), now: v('now'), target: v('target'), ...(d.get('typed') ? { typed: v('typed') } : {}) };
-  if (!c.typed && c.target <= c.now) return void ($('car-msg').textContent = `이미 ${c.now}%예요. 목표를 더 높게 넣어 주세요`);
+  const c: Car = { cap: v('cap'), now: v('now'), target: v('target') };
+  if (c.target <= c.now) return void ($('car-msg').textContent = `이미 ${c.now}%예요. 목표를 더 높게 넣어 주세요`);
   saved = { ...saved, car: c };
   save(saved);
   picked = '';
-  if (!nearMode()) { timeFromCar(); draw(); }
-  $<HTMLDialogElement>('d-set').close();
+  typed = undefined;
+  timeFromCar();
+  cat = topCat(region, station, minutes, saved.visited);
+  draw();
+  $<HTMLDialogElement>('d-time').close();
 });
 
 // ---- 시작
 const notice = new Notice($('oops'));
+// 휴대폰에서 진행 중인 일정이 있으면 언제든 돌아갈 수 있게 한다
+try {
+  const g = JSON.parse(localStorage.getItem('until80-go') ?? 'null');
+  if (g?.session && !g.ended && Date.now() < g.session.endsAt && !inCar) {
+    const a = $<HTMLAnchorElement>('trip');
+    a.href = `${base}go/`;
+    a.textContent = `진행 중인 일정으로 돌아가기 · ${g.place?.name ?? ''}`;
+    a.hidden = false;
+  }
+} catch { /* 저장을 못 읽으면 띄우지 않는다 */ }
 // 주소에 충전소가 있으면 바로 열고, 없으면 주변 충전소부터 고르게 한다.
 async function route() {
   const q = new URLSearchParams(location.search);
   const [r, s] = [q.get('r'), q.get('s')];
+  const left = Number(q.get('left'));
+  if (s && Number.isInteger(left) && left >= 1 && left <= 60) going = { station: s, left };
   if (r && s) {
     // 없어진 충전소면 고르는 화면으로 간다.
     try { await open(r, s, false); return drawMap(); } catch { /* 아래로 */ }
@@ -341,8 +396,8 @@ async function route() {
   const row = all.list.find((x) => x[1] === home?.station) ?? all.list.find((x) => x[1] === EXAMPLE.station) ?? all.list[0];
   await showNear(mine ?? { lat: row[5], lng: row[6] });
   drawMap();
-  // 전에 위치를 허용한 사람에게는 묻지 않고 바로 내 주변을 보인다.
-  if (!mine && (await navigator.permissions?.query({ name: 'geolocation' }).catch(() => undefined))?.state === 'granted') locate();
+  // 첫 화면은 현위치다. 위치를 못 얻으면 위에서 연 단골이나 예시 둘레가 남는다.
+  if (!mine) locate(true);
 }
 const words = { slow: '자료가 오래 걸려요. 조금만 기다려 주세요', fail: '자료를 못 받았어요. 연결을 확인해 주세요' };
 const redraw = () => { if (nearMode()) { if (center) drawNear(center); } else if (region) draw(); };
