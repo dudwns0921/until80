@@ -11,6 +11,7 @@ import { esc, genrank, kakaoWalk } from '../lib/words';
 import { RangeMap, type Pin } from './map';
 import { getJson, Notice } from './notice';
 import { eachHtml, nearHtml, pickHtml, sayHtml } from './panel';
+import { Sheet } from './sheet';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const root = document.querySelector<HTMLElement>('.home')!;
@@ -36,6 +37,8 @@ let going: { station: string; left: number } | undefined; // 휴대폰 일정에
 const inCar = /\buntil80-aaos\b/.test(navigator.userAgent);
 document.documentElement.classList.toggle('in-car', inCar);
 const phone = () => matchMedia('(max-width: 900px)').matches;
+// 휴대폰에서만 움직이는 아래 판. 접으면 고른 곳의 이름과 시간만 남는다
+const sheet = new Sheet(root, $('side'), $('roll'), $('grab'), { peek: () => (root.dataset.mode === 'near' ? 100 : $('pick').offsetHeight + 104), top: () => 76, on: phone });
 
 async function getRegion(slug: string): Promise<Region> {
   if (!SLUG.test(slug)) throw new Error('region');
@@ -105,7 +108,7 @@ function draw() {
     html: `${esc(x.place.name.length > 14 ? `${x.place.name.slice(0, 13)}…` : x.place.name)}<small>${x.fits ? `${x.walk}분` : `${x.short}분 모자라요`}</small>`,
     label: `${x.place.name}, ${x.fits ? `걸어서 약 ${x.walk}분` : `${x.short}분 모자라요`}`,
   }));
-  map.show(station, reach(cat, minutes), pins, phone() ? { top: 122, right: 84, bottom: 148, left: 84 } : { top: 110, right: 290, bottom: 200, left: 200 });
+  map.show(station, reach(cat, minutes), pins, phone() ? { top: 180, right: 80, bottom: sheet.size('half') + 74, left: 80 } : { top: 110, right: 290, bottom: 200, left: 200 });
 }
 
 function news() {
@@ -138,7 +141,7 @@ async function open(slug: string, id: string, chosen = true) {
   if (going && going.station !== s.id) going = undefined;
   region = r;
   station = s;
-  root.dataset.mode = 'rec';
+  if (root.dataset.mode !== 'rec') { root.dataset.mode = 'rec'; sheet.to('half'); }
   map?.spot();
   picked = '';
   timeFromCar();
@@ -262,7 +265,7 @@ const nearMode = () => root.dataset.mode === 'near';
 function drawNear(at: { lat: number; lng: number }) {
   if (!map) return;
   const pins: Pin[] = hits.map(({ row }) => ({ id: row[1], lat: row[5], lng: row[6], above: row[5] > at.lat, state: 'ok', html: `${esc(row[2].length > 12 ? `${row[2].slice(0, 11)}…` : row[2])}<small>${row[4]}kW</small>`, label: `${row[2]}, ${row[4]}kW` }));
-  map.show(at, 0, pins, phone() ? { top: 70, right: 90, bottom: 80, left: 90 } : { top: 160, right: 130, bottom: 90, left: 130 }, false);
+  map.show(at, 0, pins, phone() ? { top: 130, right: 104, bottom: sheet.size('half') + 120, left: 104 } : { top: 160, right: 130, bottom: 90, left: 130 }, false);
   map.spot(mine === at ? mine : undefined);
 }
 let center: { lat: number; lng: number };
@@ -281,7 +284,7 @@ async function showNear(at: { lat: number; lng: number }) {
 async function choose(slug: string, id: string) {
   await open(slug, id);
   history.pushState(null, '', `?${new URLSearchParams({ r: slug, s: id })}`);
-  scrollTo(0, 0);
+  sheet.to('half');
 }
 const tell = (s: string) => { notice.say(s); setTimeout(() => notice.hide(), 5000); };
 const pickStation = (slug: string, id: string) => choose(slug, id).catch(() => tell('이 충전소를 열지 못했어요. 다른 충전소를 골라 주세요'));

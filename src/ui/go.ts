@@ -10,6 +10,7 @@ import { esc, genrank, kakaoWalk, openCheck, weekText } from '../lib/words';
 import { tallyHtml } from './panel';
 import { RangeMap } from './map';
 import { getJson, Notice } from './notice';
+import { Sheet } from './sheet';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const root = document.querySelector<HTMLElement>('.gopage')!;
@@ -57,6 +58,8 @@ function why(x: Trip) {
 }
 
 /** 틀은 단계가 바뀔 때만 새로 그리고, 숫자는 tick 이 고친다. */
+// 접으면 남은 시간만 남는다
+const board = new Sheet(document.querySelector<HTMLElement>('.gopage')!, panel, sheet, $('grab'), { peek: () => 150, top: () => 56, on: () => true });
 function frame(name: string, html: string, warn = false) {
   if (view === name) return false;
   view = name;
@@ -66,7 +69,7 @@ function frame(name: string, html: string, warn = false) {
   void panel.offsetWidth;
   panel.style.animation = '';
   // 단계가 바뀌면 접어 둔 판을 다시 펴서 새 안내를 보인다
-  fold(false);
+  board.to('half');
   return true;
 }
 
@@ -164,27 +167,6 @@ function tick() {
 }
 const bar = (k: number) => { sheet.querySelector<HTMLElement>('.bar .b')!.style.transform = `scaleX(${Math.min(1, Math.max(0, k))})`; };
 
-// ---- 판 접고 펴기. 손잡이를 끌어내리면 접히고 끌어올리면 펴진다. 누르면 바뀐다.
-function fold(low: boolean) {
-  panel.classList.toggle('low', low);
-  const g = $('grab');
-  g.setAttribute('aria-expanded', String(!low));
-  g.setAttribute('aria-label', low ? '일정 판 펴기' : '일정 판 접기');
-}
-{
-  const g = $('grab');
-  let y0: number | undefined;
-  g.addEventListener('pointerdown', (e) => { y0 = e.clientY; g.setPointerCapture(e.pointerId); });
-  g.addEventListener('pointerup', (e) => {
-    if (y0 === undefined) return;
-    const dy = e.clientY - y0;
-    y0 = undefined;
-    fold(Math.abs(dy) < 12 ? !panel.classList.contains('low') : dy > 0);
-  });
-  g.addEventListener('pointercancel', () => { y0 = undefined; });
-  g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fold(!panel.classList.contains('low')); } });
-}
-
 // ---- 화면이 켜져 있을 때의 소리와 진동
 let audio: AudioContext | undefined;
 const wake = () => { try { audio ??= new AudioContext(); void audio.resume(); } catch { /* 소리를 못 쓰는 브라우저 */ } };
@@ -256,7 +238,7 @@ async function boot() {
   const x = t;
   void notice.watch(async () => {
     const m = await RangeMap.create($('map'), x.station, { interactive: true, attr: 'top-right' });
-    m.show(x.station, 0, [{ id: x.place.id, lat: x.place.lat, lng: x.place.lng, state: 'sel', above: x.place.lat > x.station.lat, html: `${esc(x.place.name)}<small>걸어서 약 ${walkMinutes(x.m)}분</small>`, label: x.place.name }], { top: 60, right: 80, bottom: 100, left: 80 });
+    m.show(x.station, 0, [{ id: x.place.id, lat: x.place.lat, lng: x.place.lng, state: 'sel', above: x.place.lat > x.station.lat, html: `${esc(x.place.name)}<small>걸어서 약 ${walkMinutes(x.m)}분</small>`, label: x.place.name }], { top: 80, right: 80, bottom: board.size('half') + 50, left: 80 });
     map = m;
     tick();
   }, { slow: '지도가 오래 걸려요', fail: '지도를 못 받았어요. 일정은 그대로 쓸 수 있어요' });

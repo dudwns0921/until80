@@ -43,3 +43,22 @@ dialog h2{font-size:25px;letter-spacing:-.04em}
 
 /* 지도 위(이름표 단추 포함)에서 시작한 손가락 동작은 지도만 움직인다 */
 .maplibregl-map,.maplibregl-map *{touch-action:none}
+
+/* 아래 판. 화면 전체는 구르지 않고 판 안만 구른다 */
+.grab{display:none}
+.dragging,.dragging *{transition:none!important}
+html:has(.gopage),html:has(.gopage) body{height:100%;overflow:hidden;overscroll-behavior:none}
+@media (max-width:900px){html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y}}
+
+/* 앱처럼: 누르면 바로 반응하고, 글자가 잡히거나 길게 눌러 메뉴가 뜨지 않고, 화면이 부드럽게 넘어간다 */
+@view-transition{navigation:auto}
+body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+input{-webkit-user-select:text;user-select:text}
+button,.btn,.sub{touch-action:manipulation}
+@media (max-width:900px){
+.btn,.sub,.near,.other,.star,.cats button,.dock button{transition:transform .12s,opacity .12s,bottom .32s cubic-bezier(.2,.8,.2,1)}:is(.btn,.sub,.near,.other,.star,.cats button,.dock button):active{transform:scale(.96);opacity:.8}
+.chargers button:active,.list button:active,.where:active{background:var(--up)}
+dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;overscroll-behavior:contain}dialog .in{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+dialog[open]{animation:rise .3s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(100%)}}}
+@media (prefers-reduced-motion:reduce){dialog[open]{animation:none}@view-transition{navigation:none}}
+.roll,#sheet{scrollbar-width:none}.roll::-webkit-scrollbar,#sheet::-webkit-scrollbar{display:none}

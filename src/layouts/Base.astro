@@ -23,6 +23,12 @@ const og = Astro.site ? new URL(path(image), Astro.site).href : path(image);
     <meta property="og:image" content={og} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0b0c0d" />
+    <link rel="manifest" href={path('app.webmanifest')} />
+    <link rel="apple-touch-icon" href={path('icon-192.png')} />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="80%까지" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="icon" type="image/svg+xml" href={path('icon.svg')} />
   </head>
   <body class={bodyClass}><slot /></body>
