@@ -41,7 +41,7 @@
 /* 위아래에 차의 막대가 있어 낮은 차 화면(1408x620) */
 @media (min-width:901px) and (max-height:679px){.side{padding:6px 26px 12px 30px}.pick{margin-top:10px}.pick h1{font-size:36px}.pick h1.sm{font-size:30px}.pick h1.xs{font-size:25px}.pick .t{font-size:18px;margin-top:4px}.say{margin-top:8px}.say .tally{min-height:76px;margin-bottom:8px}.say .q{font-size:19px;-webkit-line-clamp:2;margin-bottom:2px}.say .by{display:none}.src{margin-top:0}.src a{padding:3px 0}.acts{padding-top:6px}.fresh{margin-bottom:3px}.news{margin-top:6px}.dock{bottom:26px}.hand{bottom:140px}.choose{padding-top:6px}.choose h1{font-size:32px}.choose .t{margin-top:4px;font-size:17px}.chargers{margin:8px 0 6px}.chargers button{min-height:76px;padding:6px 0}.chargers li:nth-child(n+5){display:none}}
 @media (min-width:1600px){.home{grid-template-columns:560px minmax(0,1fr)}.pick h1{font-size:58px}.pick .t{font-size:24px}.say .q{font-size:29px}}
-.roll{display:contents}#go{flex:none;min-height:80px;margin-top:8px;font-size:22px}.near span,.other span{white-space:nowrap}.other svg{display:none}
+.home[data-mode=near] #go{display:none}.roll{display:contents}#go{flex:none;min-height:80px;margin-top:8px;font-size:22px}.near span,.other span{white-space:nowrap}.other svg{display:none}
 /* 단골 안내가 한 줄 더 있으면 AI 말을 한 줄 줄여 단추가 잘리지 않게 한다 */
 .news:not([hidden])~.say .q{-webkit-line-clamp:2}
 /* 휴대폰: 지도가 화면을 채우고, 위에는 충전소 줄, 아래에는 끌어올리는 판 */
