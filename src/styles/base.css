@@ -62,3 +62,5 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;ove
 dialog[open]{animation:rise .3s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(100%)}}}
 @media (prefers-reduced-motion:reduce){dialog[open]{animation:none}@view-transition{navigation:none}}
 .roll,#sheet{scrollbar-width:none}.roll::-webkit-scrollbar,#sheet::-webkit-scrollbar{display:none}
+/* 지도 안의 이름표가 지도 밖(판, 단추) 위로 올라오지 못하게 가둔다 */
+#map{isolation:isolate}
