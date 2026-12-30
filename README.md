@@ -75,7 +75,9 @@
 
 첫 화면의 충전소마다 그 추천이 나온 GenRank.com 질문 페이지로 가는 "AI 답변" 링크가 있습니다([`src/ui/panel.ts:8`](src/ui/panel.ts#L8)). 고른 곳에는 GenRank.com 기록, 답변 원문 링크, 측정한 주를 붙입니다.
 
-응답은 저장해 두고 화면에서는 `public/data`만 읽습니다. `scripts/fetch.py`는 새 주가 나왔을 때만 다시 받습니다. 지금은 손으로 돌립니다.
+응답은 저장해 두고 화면에서는 `public/data`만 읽습니다. [`refresh.yml`](.github/workflows/refresh.yml)이 날마다 아침에 새 주 측정이 나왔는지 한 번 묻고, 나왔으면 다시 받아 시험을 통과한 자료만 배포합니다. 하루 한도에 걸리면 받은 데까지 두고 다음 날 이어서 받습니다. 충전소와 가게 위치는 손으로 갱신합니다.
+
+손으로 돌리려면:
 
 ```sh
 export GENRANK_API_KEY=...      # 저장소에는 넣지 않습니다
