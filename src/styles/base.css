@@ -64,3 +64,10 @@ dialog[open]{animation:rise .3s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{tr
 .roll,#sheet{scrollbar-width:none}.roll::-webkit-scrollbar,#sheet::-webkit-scrollbar{display:none}
 /* 지도 안의 이름표가 지도 밖(판, 단추) 위로 올라오지 못하게 가둔다 */
 #map{isolation:isolate}
+.pin.dot{z-index:0!important}
+/* 판 바닥에 붙은 단추. 지금 할 일 하나를 흰색으로, 곁들일 일은 왼쪽에 둔다 */
+.foot{flex:none;display:flex;gap:8px;padding:10px 20px calc(14px + env(safe-area-inset-bottom));background:var(--bg)}.foot:empty{display:none}.foot>*{flex:1;min-width:0;min-height:56px}.foot .btn{flex:1.6}
+[data-snap=peek]>.foot{display:none}
+/* 가끔 쓰는 일의 목록 */
+.rows{margin-top:6px}.rows>*{padding:0;display:flex;align-items:center;width:100%;min-height:52px;font-size:16px;font-weight:500;color:var(--ink);text-align:left;text-decoration:none;border-bottom:1px solid var(--line)}.rows>:last-child{border-bottom:0}.rows>*::after{content:'';width:8px;height:8px;margin:0 4px 0 auto;border:solid var(--dim);border-width:2px 2px 0 0;transform:rotate(45deg)}.rows>:active{opacity:.6}
+@media (max-width:900px){.tally,.tally button{padding-left:0;padding-right:0}}

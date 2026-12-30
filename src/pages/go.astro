@@ -6,8 +6,9 @@ import { path } from '../lib/site';
 <Base title="80%까지: 돌아설 시각 알림" description="차에서 고른 곳까지 다녀오는 일정과 돌아설 시각을 휴대폰에서 보여 줘요." noindex>
   <main class="gopage" data-base={path()}>
     <div class="gm"><div class="gl" id="map"></div><p class="oops" id="oops" hidden></p></div>
-    <section class="sheet" id="panel"><button class="grab" type="button" id="grab" aria-label="판 다 펴기"><i></i></button><div id="sheet" aria-live="off"><h1>일정을 여는 중이에요</h1><p class="d">차 화면의 QR 코드로 열면 고른 곳이 바로 나와요</p><a class="btn" style="margin-top:20px" href={path()}>휴대폰에서 새로 고르기</a><p class="msg">출처: GenRank.com</p></div></section>
+    <section class="sheet" id="panel"><button class="grab" type="button" id="grab" aria-label="판 다 펴기"><i></i></button><div id="sheet" aria-live="off"><h1>일정을 여는 중이에요</h1><p class="d">차 화면의 QR 코드로 열면 고른 곳이 바로 나와요</p><p class="msg">출처: GenRank.com</p></div><div class="foot" id="foot"><a class="btn" href={path()}>휴대폰에서 새로 고르기</a></div></section>
   </main>
   <dialog id="d-fix" aria-labelledby="fix-h"><form class="in" id="fix"><div class="dh"><h2 id="fix-h">충전기에 뜬 남은 시간</h2><button class="x" type="button" data-close aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p class="hint">충전기 화면의 남은 시간을 넣으면 일정을 다시 맞춰요. 급속충전구역은 60분까지만 머물 수 있어요</p><label class="field">남은 시간<span class="unit"><input name="m" type="number" inputmode="numeric" min="1" max="60" placeholder="1~60" required autofocus /><b>분</b></span></label><button class="btn">이 시간으로 맞추기</button></form></dialog>
+  <dialog id="d-stop" aria-labelledby="stop-h"><div class="in"><h2 id="stop-h">이 일정을 그만할까요?</h2><p class="hint">충전 시간 알림도 멈춰요</p><div class="foot"><button class="sub" type="button" data-close>계속하기</button><button class="btn" type="button" id="stop-yes">그만하기</button></div></div></dialog>
 </Base>
 <script>import '../ui/go';</script>

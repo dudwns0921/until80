@@ -25,7 +25,8 @@ export class Sheet {
   }
 
   size(s: Snap): number {
-    const H = this.root.clientHeight, half = Math.round(H * 0.5), full = Math.max(half, Math.min(H - this.o.top(), this.need));
+    const H = this.root.clientHeight, half = Math.round(this.need < H * 0.62 ? this.need : H * 0.5), // 조금만 더 펴면 다 보이는 짧은 글은 처음부터 다 보인다
+       full = Math.max(half, Math.min(H - this.o.top(), this.need));
     return Math.round(s === 'full' ? full : s === 'half' ? half : Math.min(this.o.peek(), H * 0.4));
   }
 
