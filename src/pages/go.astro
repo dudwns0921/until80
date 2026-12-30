@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/go.css';
+import { path } from '../lib/site';
+---
+<Base title="80%까지: 돌아설 시각 알림" description="차에서 고른 곳까지 다녀오는 일정과 돌아설 시각을 휴대폰에서 보여 줘요." noindex>
+  <main class="gopage" data-base={path()}>
+    <div class="gm"><div class="gl" id="map"></div><p class="oops" id="oops" hidden></p></div>
+    <section class="sheet" id="sheet" aria-live="off"><h1>일정을 여는 중이에요</h1><p class="d">차 화면의 QR 코드로 열면 고른 곳이 바로 나와요</p><a class="btn" style="margin-top:20px" href={path()}>휴대폰에서 새로 고르기</a><p class="msg">출처: GenRank.com</p></section>
+  </main>
+  <dialog id="d-fix" aria-labelledby="fix-h"><form class="in" id="fix"><h2 id="fix-h">충전기에 뜬 남은 시간</h2><label class="field">분<input name="m" type="number" inputmode="numeric" min="1" max="60" required /></label><p class="hint">급속충전구역은 60분까지라 그 안에서만 계산해요</p><button class="btn">이 시간으로 맞추기</button></form></dialog>
+</Base>
+<script>import '../ui/go';</script>

@@ -1,0 +1,42 @@
+:root{--bg:#0b0c0d;--up:#1c1f21;--up2:#2a2e31;--line:#24282b;--ink:#f3f4f4;--mid:#d5d8da;--dim:#9da3a8;--go:#8ef0a8;--go-ink:#0b5a25;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo',sans-serif;letter-spacing:-.02em;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+button,input,select{font:inherit;letter-spacing:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+[hidden]{display:none!important}
+dialog{border:0;padding:0;color:var(--ink);background:var(--bg);margin:auto;border-radius:20px;width:min(620px,calc(100vw - 24px));max-height:min(640px,calc(100dvh - 24px))}
+dialog::backdrop{background:#000000a8}
+dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}
+dialog .in{padding:24px}
+dialog h2{font-size:25px;letter-spacing:-.04em}
+.field{display:block;margin-top:16px;font-size:16px;color:var(--dim)}
+.field input,.field select{display:block;width:100%;height:56px;margin-top:6px;padding:0 16px;border:1px solid #6d747a;border-radius:12px;background:var(--up);color:var(--ink);font-size:19px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:0 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:18px;font-weight:700;text-decoration:none;text-align:center;transition:transform .12s,background .2s}
+.btn:active,.sub:active{transform:scale(.98)}
+.sub{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 14px;border-radius:14px;background:var(--up);color:var(--ink);font-size:16px;font-weight:600;text-decoration:none;text-align:center;transition:transform .12s,background .2s}
+.car{width:42px;height:42px;border-radius:50%;background:var(--go);display:grid;place-items:center}
+.car::before{content:'';position:absolute;inset:0;border-radius:50%;background:var(--go);opacity:.35;z-index:-1;animation:ping 2.4s ease-out infinite}
+.car svg{width:22px;fill:var(--bg)}
+.pin{padding:0;font-size:18px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pin>span{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 13px;border-radius:10px;background:var(--bg);transition:background .3s,color .3s;animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+.pin small{font-size:16px;font-weight:500;color:var(--go)}
+.pin.dot{padding:15px}.pin.dot>span{width:14px;min-height:14px;height:14px;padding:0;border-radius:50%;overflow:hidden;font-size:0;background:var(--go)}.pin.dot small{display:none}.pin.dot.no>span{background:#a7adb2;font-size:0}
+.pin.sel{z-index:3}.pin.sel>span{background:var(--ink);color:var(--bg)}.pin.sel small{color:var(--go-ink)}
+.pin.ok{z-index:2}.pin.no>span{background:#1f2225;color:#a7adb2;font-weight:500;font-size:16px}.pin.no small{color:#a7adb2}
+.maplibregl-ctrl-attrib{background:none!important;color:#9aa0a5!important;font-size:12px}.maplibregl-ctrl-attrib a{color:#9aa0a5!important}
+.wk{display:flex;align-items:center;gap:12px;font-weight:600}.wk i{display:flex;gap:4px}.wk s{width:22px;height:8px;border-radius:2px;background:linear-gradient(90deg,var(--go),var(--go)) 0/0 100% no-repeat #33383c}
+.wk s.on{background-size:100% 100%;animation:fill .3s ease-out both;animation-delay:calc(.15s + var(--i)*.13s)}
+.swap{animation:rise .32s cubic-bezier(.2,.8,.2,1)}
+.me{width:24px;height:24px;border-radius:50%;background:var(--ink);border:5px solid var(--bg);box-shadow:0 0 0 2px var(--ink);z-index:4}.me.warn{background:#ffb545;box-shadow:0 0 0 2px #ffb545}
+@keyframes fill{from{background-size:0 100%}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes up{from{opacity:0;transform:translateY(26px)}}
+@keyframes pop{from{opacity:0;transform:scale(.85)}}
+@keyframes ping{from{transform:scale(1);opacity:.4}to{transform:scale(1.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.tally span{display:block;font-size:19px;font-weight:600;color:var(--mid)}.tally b{color:var(--go);font-weight:700}.tally i{display:flex;gap:9px;margin-top:9px}.tally u{display:flex;gap:2px;flex:1;text-decoration:none}.tally s{flex:1;height:7px;border-radius:2px;background:#33383c}.tally .on{background:var(--go)}
+@media (max-width:900px){.tally span{font-size:17px}.tally i{gap:7px}}

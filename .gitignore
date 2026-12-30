@@ -1,0 +1,11 @@
+.env
+node_modules/
+dist/
+.cache/
+.astro/
+__pycache__/
+.DS_Store
+# 기획 메모와 시안은 공개하지 않는다
+docs/plan/
+docs/mock/
+docs/design.md

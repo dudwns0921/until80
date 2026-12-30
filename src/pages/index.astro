@@ -1,0 +1,80 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/home.css';
+import { nearest } from '../lib/nearby';
+import { index, meta, region } from '../lib/regions';
+import { path } from '../lib/site';
+import { weekText } from '../lib/words';
+import { CATS, CAT_NAME, EXAMPLE, choices, topCat } from '../lib/pick';
+import { nearHtml, pickHtml, sayHtml } from '../ui/panel';
+const r = region(EXAMPLE.region);
+const s = r.stations.find((x) => x.id === EXAMPLE.station) ?? r.stations.find((x) => x.near.length)!;
+const cat = topCat(r, s, EXAMPLE.minutes);
+const best = choices(r, s, cat, EXAMPLE.minutes)[0];
+// 파일을 나눈 것과 '그 밖' 은 지역 수에 넣지 않는다
+const REGIONS = meta.regions.filter((x) => !x.etc && !/-\d+$/.test(x.slug)).length;
+const hits = nearest(index().list, s, 5);
+---
+<Base title="80%까지: 충전 끝나기 전에 다녀올 수 있는, AI가 많이 추천한 곳" description={`전기차 급속충전 시간 안에 걸어서 다녀올 수 있는 곳을 골라 줘요. ChatGPT, Gemini, Claude 등 AI에게 4주 동안 물었을 때 몇 번 나왔는지 함께 보여 줘요. 전국 ${REGIONS}개 지역.`}>
+  <main class="home" id="home" data-mode="near" data-base={path()} data-week={meta.week}>
+    <section class="side" aria-label="추천">
+      <div class="choose">
+        <h1>어디서 충전하세요?</h1>
+        <p class="t" id="near-note">충전 끝나기 전에 걸어서 다녀올, AI가 많이 추천한 곳을 골라 드려요</p>
+        <ul class="chargers" id="chargers" set:html={nearHtml(hits, [], false)} />
+        <button class="sub" type="button" id="search">이름이나 주소로 찾기</button>
+        <p class="cite">출처: GenRank.com · {weekText(meta.week)}</p>
+      </div>
+      <div class="top">
+        <button class="where" type="button" id="where"><b id="stn">{s.name}</b><span id="carline">예시 차량 {EXAMPLE.now}%에서 {EXAMPLE.target}%까지 · {s.kw}kW</span></button>
+        <button class="star" type="button" id="star" aria-pressed="false" aria-label="단골 충전소로 저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.200 2.700 5.600 6.100.8-4.500 4.200 1.200 6.100L12 16.900l-5.500 3 1.200-6.100L3.200 9.600l6.100-.8z"/></svg></button>
+      </div>
+      <div class="bat" id="bat" style={`--n:${EXAMPLE.now / 100};--t:${EXAMPLE.target / 100}`}><i class="t"></i><i class="n"></i></div>
+      <p class="news" id="news" hidden></p>
+      <div class="pick" id="pick" aria-live="polite" set:html={pickHtml(best, cat, EXAMPLE.minutes)} />
+      <div class="say" id="say" set:html={sayHtml(best, cat, meta.week)} />
+      <div class="acts">
+        <button class="undo" type="button" id="undo" hidden></button>
+        <button class="sub" type="button" id="next">다른 곳 보기</button>
+        <button class="sub" type="button" id="been">가 봤어요</button>
+        <a class="sub walk" id="walk" target="_blank" rel="noopener" hidden>카카오맵 길 찾기</a>
+        <button class="btn" type="button" id="go">휴대폰으로 가져가기</button>
+      </div>
+    </section>
+    <section class="stage" aria-label="지도">
+      <div class="gl" id="map"></div>
+      <p class="oops" id="oops" hidden></p>
+      <div class="cats" role="group" aria-label="하고 싶은 일">{CATS.map((c) => <button type="button" data-cat={c} aria-pressed={String(c === cat)}>{CAT_NAME[c]}</button>)}</div>
+      <button class="near" type="button" id="near"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>현위치</button>
+      <button class="other" type="button" id="other">다른 충전소</button>
+      <div class="dock">
+        <button type="button" data-d="-1" aria-label="1분 줄이기">−</button>
+        <output id="min">{EXAMPLE.minutes}<small>분</small></output>
+        <input id="dial" type="range" min="5" max="60" value={EXAMPLE.minutes} aria-label="충전 시간(분)" style={`--v:${((EXAMPLE.minutes - 5) / 55) * 100}%`} />
+        <button type="button" data-d="1" aria-label="1분 늘리기">+</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="d-ai" aria-labelledby="ai-h"><div class="in">
+    <h2 id="ai-h"></h2>
+    <ul class="each" id="ai-list"></ul>
+    <p class="hint">AI마다 매주 한 번씩, 최근 4주 동안 같은 질문에 답한 기록이에요. GenRank.com 자료로 직접 센 횟수라 GenRank 순위와 다를 수 있고, 맛 점수는 아니에요. <a id="ai-q" target="_blank" rel="noopener">질문과 답변 원문</a></p>
+    <button class="btn" type="button" data-close>닫기</button>
+  </div></dialog>
+  <dialog id="d-qr" aria-labelledby="qr-h"><div class="in"><div class="qr"><div class="code" id="code"></div><div><h2 id="qr-h">휴대폰으로 찍고 내리세요</h2><p id="qr-p"></p></div></div><button class="btn" type="button" data-close>닫기</button></div></dialog>
+  <dialog id="d-set" aria-labelledby="set-h"><div class="in">
+    <h2 id="set-h">충전소와 차</h2>
+    <label class="field">충전소 찾기<input id="find" type="search" placeholder="충전소 이름이나 주소" autocomplete="off" /></label>
+    <button class="sub" type="button" id="here" style="width:100%;margin-top:10px">지금 위치에서 가까운 충전소</button>
+    <p class="hint" id="find-msg" role="status">위치는 이 기기에서만 쓰고 보내지 않아요</p>
+    <ul class="list" id="found"></ul>
+    <form id="carf"><div class="row">
+      <label class="field">지금 배터리(%)<input name="now" type="number" inputmode="numeric" min="0" max="100" required /></label>
+      <label class="field">목표(%)<input name="target" type="number" inputmode="numeric" min="1" max="100" required /></label>
+      <label class="field">배터리 용량(kWh)<input name="cap" type="number" inputmode="decimal" min="10" max="250" step="0.1" required /></label>
+      <label class="field">또는 충전 시간(분)<input name="typed" type="number" inputmode="numeric" min="5" max="60" placeholder="비우면 계산해요" /></label>
+    </div><p class="hint" id="car-msg" role="status"></p><button class="btn">이대로 보기</button></form>
+  </div></dialog>
+</Base>
+<script>import '../ui/home';</script>
