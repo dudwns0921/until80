@@ -4,13 +4,13 @@ import { chargeMinutes } from '../lib/engine';
 import { encodeGo } from '../lib/handoff';
 import { readLive, type Live } from '../lib/live';
 import { choices, EXAMPLE, freshNear, reach, topCat, type Cat, type Choice } from '../lib/pick';
-import { nearest, steady, type Hit, type Row } from '../lib/nearby';
+import { nearest, steady, weekly, type Hit, type Row } from '../lib/nearby';
 import { load, save, toggleFav, type Car } from '../lib/store';
 import type { Region, Station } from '../lib/types';
 import { esc, genrank, kakaoWalk } from '../lib/words';
 import { RangeMap, type Pin } from './map';
 import { getJson, Notice } from './notice';
-import { eachHtml, nearHtml, pickHtml, sayHtml } from './panel';
+import { eachHtml, nearHtml, pickHtml, sayHtml, weeklyHtml } from './panel';
 import { Sheet } from './sheet';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -108,7 +108,7 @@ function draw() {
     html: `${esc(x.place.name.length > 14 ? `${x.place.name.slice(0, 13)}…` : x.place.name)}<small>${x.fits ? `${x.walk}분` : `${x.short}분 모자라요`}</small>`,
     label: `${x.place.name}, ${x.fits ? `걸어서 약 ${x.walk}분` : `${x.short}분 모자라요`}`,
   }));
-  map.show(station, reach(cat, minutes), pins, phone() ? { top: 180, right: 80, bottom: sheet.size('half') + 74, left: 80 } : { top: 110, right: 290, bottom: 200, left: 200 });
+  map.show(station, reach(cat, minutes), pins, phone() ? { top: 180, right: 130, bottom: sheet.size('half') + 74, left: 90 } : { top: 110, right: 290, bottom: 200, left: 200 });
 }
 
 function news() {
@@ -278,7 +278,13 @@ async function showNear(at: { lat: number; lng: number }) {
   $('chargers').innerHTML = nearHtml(hits, saved.favs.map((f) => f.station), own);
   $('near-note').textContent = own
     ? hits[0].m > 1500 ? '가까운 곳에 AI 추천이 있는 급속충전소가 없어서, 조금 먼 곳까지 찾았어요' : '지금 위치에서 가까운 급속충전소 순서예요'
-    : '급속충전이 끝나기 전에 걸어서 다녀올, AI가 많이 추천한 곳을 골라 드려요';
+    : '충전이 끝나기 전에 다녀올 AI 추천 장소를 골라요';
+  // 단골 충전소의 소식은 목록보다 먼저, 아니면 목록 뒤에 둔다
+  const w = weekly(all.list, at, saved.favs.map((f) => f.station));
+  const box = $('weekly');
+  box.innerHTML = weeklyHtml(w);
+  box.classList.toggle('fav', !!w?.fav);
+  if (w?.fav) $('chargers').before(box); else $('chargers').after(box);
   drawNear(at);
 }
 async function choose(slug: string, id: string) {
@@ -291,6 +297,17 @@ const pickStation = (slug: string, id: string) => choose(slug, id).catch(() => t
 $('chargers').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-s]');
   if (b) void pickStation(b.dataset.r!, b.dataset.s!);
+});
+$('weekly').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-s]');
+  if (!b) return;
+  void pickStation(b.dataset.r!, b.dataset.s!).then(() => {
+    const p = region?.places.find((x) => x.id === b.dataset.p);
+    if (!p || station.id !== b.dataset.s) return;
+    cat = p.cat;
+    picked = p.id;
+    draw();
+  });
 });
 const noGeo = (e: GeolocationPositionError) =>
   e.code === e.PERMISSION_DENIED

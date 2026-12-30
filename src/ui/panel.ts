@@ -1,11 +1,18 @@
 import { CAT_NAME, type Cat, type Choice, ROOMY_MIN } from '../lib/pick';
-import { far, type Hit } from '../lib/nearby';
-import { AI_NAMES, asked, esc, genrank, weekText } from '../lib/words';
+import { far, weekly, type Hit, type Row } from '../lib/nearby';
+import { AI_NAMES, asked, esc, genrank, questionPage, weekText } from '../lib/words';
 import type { Place } from '../lib/types';
 
 /** 주변 충전소 목록 */
 export const nearHtml = (hits: Hit[], favs: readonly string[] = [], away = true) =>
-  hits.map(({ row, m }) => `<li><button type="button" data-r="${esc(row[0])}" data-s="${esc(row[1])}"><b>${esc(row[2])}</b><i>${row[4]}kW</i><small>${favs.includes(row[1]) ? '<em>단골</em> ' : ''}${away ? `${far(m)} · ` : ''}${esc(row[8])}${row[7] > 1 ? ` 등 AI 추천 ${row[7]}곳` : ', AI 추천'}</small></button></li>`).join('');
+  hits.map(({ row, m }) => `<li><button type="button" data-r="${esc(row[0])}" data-s="${esc(row[1])}"><b>${esc(row[2])}</b><i>${row[4]}kW</i><small>${favs.includes(row[1]) ? '<em>단골</em> ' : ''}${away ? `${far(m)} · ` : ''}${esc(row[8])}${row[7] > 1 ? ` 등 AI 추천 ${row[7]}곳` : ', AI 추천'}</small></button><a href="${esc(questionPage(row[9]))}" target="_blank" rel="noopener" aria-label="${esc(row[8])} 추천이 나온 GenRank.com 질문">AI 답변</a></li>`).join('');
+
+/** 매주 달라지는 줄. 누르면 그 충전소에서 새로 나온 곳을 바로 보인다 */
+export function weeklyHtml(w: ReturnType<typeof weekly>): string {
+  if (!w) return '';
+  const [slug, id, name, , , , , , , , n, place, title]: Row = w.row;
+  return `<button type="button" data-r="${esc(slug)}" data-s="${esc(id)}" data-p="${esc(place)}"><small>${w.fav ? '단골 충전소에 ' : ''}이번 주 새로 나온 곳</small><b>${esc(title)}${n > 1 ? ` 외 ${n - 1}곳` : ''}</b><i>${w.fav ? '' : `${far(w.m)} 거리 `}${esc(name)} 근처</i></button>`;
+}
 
 /** 막대 한 묶음이 AI 하나, 한 칸이 한 번 물은 것이다. 많이 말한 AI 부터 놓는다. */
 export const tallyHtml = (p: Place) => `<span>AI에게 ${asked(p)}번 물었더니 <b>${p.sum}번</b> 나왔어요</span><i aria-hidden="true">${p.by.map((n, k) => [n, p.of[k]]).sort((a, b) => b[0] - a[0]).map(([n, of]) => `<u>${Array.from({ length: of }, (_, k) => `<s class="${k < n ? 'on' : ''}"></s>`).join('')}</u>`).join('')}</i>`;

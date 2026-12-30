@@ -16,6 +16,7 @@ export const weekText = (iso: string) => {
   return `${y}년 ${m}월 ${d}일 주`;
 };
 /** GenRank 상세 페이지만 허용한다 */
+export const questionPage = (slug: string) => `https://www.genrank.com/ko-kr/q/${slug}`;
 export const genrank = (url: string) => (url.startsWith('https://www.genrank.com/') ? url : 'https://www.genrank.com/ko-kr');
 
 type Point = { name: string; lat: number; lng: number };

@@ -32,7 +32,9 @@ const app = (s: Spot['stops'][number]) => path(`?r=${encodeURIComponent(s.region
   <ul class="tbl">{each.map((a) => <li class={a.v ? '' : 'off'}><div><b>{a.name}</b><i>{a.of}번 중 {a.v}번</i></div></li>)}</ul>
 
   <h2>걸어갈 수 있는 급속충전소</h2>
+  {first && <div class="mini" id="mini" data-car={`${first.station.lat},${first.station.lng}`} data-at={`${p.lat},${p.lng}`} data-name={p.name} data-walk={walkMinutes(first.m)}><p>지도를 불러오는 중이에요</p></div>}
   {stops.length ? <ul class="tbl">{stops.map((s) => <li><a href={app(s)}><b>{s.station.name}</b><i>{needMinutes(s.m, p.cat)}분 필요</i><small>급속 {s.station.kw}kW · 걸어서 약 {walkMinutes(s.m)}분 · {s.station.addr}</small></a></li>)}</ul> : <p class="lead">직선 540m 안에서 찾지 못했어요</p>}
   <div class="links">{first && <a href={kakaoWalk(first.station, p)} target="_blank" rel="noopener">카카오맵 길 찾기</a>}<a href={openCheck(p.name, p.addr)} target="_blank" rel="noopener">영업 중인지 확인</a></div>
   <p class="note">걷는 시간은 직선거리로 어림한 값이에요. 추천 횟수는 맛 점수가 아니에요</p>
 </Page>
+<script>import '../../ui/mini';</script>

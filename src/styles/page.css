@@ -20,3 +20,4 @@
 .climb .hot{color:var(--ink);font-weight:700}.climb .hot span{background:var(--go)}
 .pg .go{position:fixed;left:0;right:0;bottom:0;padding:10px 20px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}.pg .go .btn{max-width:680px;margin:0 auto}
 .pg .cite a,.pg .kick a{display:inline-flex;align-items:center;min-height:44px}
+.mini{position:relative;isolation:isolate;height:240px;margin-top:14px;border-radius:14px;overflow:hidden;background:#17191b}.mini .gl{position:absolute!important;inset:0}.mini p{position:absolute;inset:0;display:grid;place-items:center;padding:0 20px;text-align:center;color:var(--dim);font-size:15px}.mini .pin{font-size:15px;pointer-events:none}.mini .pin small{font-size:14px}.mini .car{width:34px;height:34px}.mini .car svg{width:18px}

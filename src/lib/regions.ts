@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { byFame } from './pick';
+import { byFame, freshNear } from './pick';
 import type { Row } from './nearby';
 import type { Meta, Region } from './types';
 
@@ -24,7 +24,8 @@ export function index() {
       return region(slug).stations.filter((s) => s.near.length).map((s): Row => {
         // AI 가 가장 많이 추천한 곳, 같으면 가까운 곳. 충전소마다 다른 이름이 보이게 한다.
         const top = [...s.near].sort((a, b) => a.m - b.m).map((n) => byId.get(n.place)!).reduce((a, p) => (byFame(a, p) > 0 ? p : a));
-        return [slug, s.id, s.name, s.addr, s.kw, s.lat, s.lng, s.near.length, top.name];
+        const fresh = freshNear(region(slug), s).sort(byFame);
+        return [slug, s.id, s.name, s.addr, s.kw, s.lat, s.lng, s.near.length, top.name, top.questionUrl.slice(top.questionUrl.lastIndexOf('/') + 1), fresh.length, fresh[0]?.id ?? '', fresh[0]?.name ?? ''];
       });
     }),
   });

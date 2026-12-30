@@ -34,7 +34,7 @@
 | [`/r/지역/`](https://elioground.com/until80/r/) | 80 | 카페, 식당, 가볼 곳 |
 | [`/b/브랜드/`](https://elioground.com/until80/b/) | 36 | AI마다 추천한 횟수 |
 
-모두 빌드할 때 HTML로 만들고 제목, 설명, 공유 그림([`src/lib/og.ts`](src/lib/og.ts))을 따로 답니다. 주소 목록은 [`sitemap.xml`](https://elioground.com/until80/sitemap.xml)에 있습니다. 추천 옆마다 GenRank.com 기록과 답변 원문 링크, 측정한 주가 있습니다([`src/pages/p/[slug].astro:30`](src/pages/p/[slug].astro#L30), [`src/ui/panel.ts:33`](src/ui/panel.ts#L33)).
+모두 빌드할 때 HTML로 만들고 제목, 설명, 공유 그림([`src/lib/og.ts`](src/lib/og.ts))을 따로 답니다. 주소 목록은 [`sitemap.xml`](https://elioground.com/until80/sitemap.xml)에 있습니다. 추천 옆마다 GenRank.com 기록과 답변 원문 링크, 측정한 주가 있습니다([`src/pages/p/[slug].astro:30`](src/pages/p/[slug].astro#L30), [`src/ui/panel.ts:40`](src/ui/panel.ts#L40)).
 
 ## GenRank.com 자료에서 찾은 사실
 
@@ -73,7 +73,7 @@
 | `GET /api/v2/questions/results` | [`scripts/fetch.py`](scripts/fetch.py) | 추천한 곳, AI의 문장, 24번 중 나온 횟수 |
 | `GET /api/v2/questions/{slug}/results` | [`scripts/fetch.py`](scripts/fetch.py) | "지난주 답에는 없던 곳" |
 
-추천마다 GenRank.com의 기록과 AI 답변 원문으로 가는 링크, 측정한 주를 붙입니다.
+첫 화면의 충전소마다 그 추천이 나온 GenRank.com 질문 페이지로 가는 "AI 답변" 링크가 있습니다([`src/ui/panel.ts:8`](src/ui/panel.ts#L8)). 고른 곳에는 GenRank.com 기록, 답변 원문 링크, 측정한 주를 붙입니다.
 
 응답은 저장해 두고 화면에서는 `public/data`만 읽습니다. `scripts/fetch.py`는 새 주가 나왔을 때만 다시 받습니다. 지금은 손으로 돌립니다.
 
@@ -95,13 +95,48 @@ python3 scripts/questions.py
 
 ![갈 곳이 없을 때, 자료를 못 받았을 때, 잘못된 QR, 그만하기](docs/states.png)
 
-문구는 HTML에 적혀 있습니다: [`src/pages/index.astro:51`](src/pages/index.astro#L51), [`src/pages/go.astro:8`](src/pages/go.astro#L8). 3초와 10초를 재는 코드는 [`src/ui/notice.ts`](src/ui/notice.ts)에 있습니다. 없는 주소는 [`src/pages/404.astro`](src/pages/404.astro)가 받습니다.
+문구는 HTML에 적혀 있습니다: [`src/pages/index.astro:52`](src/pages/index.astro#L52), [`src/pages/go.astro:8`](src/pages/go.astro#L8). 3초와 10초를 재는 코드는 [`src/ui/notice.ts:26`](src/ui/notice.ts#L26)입니다. 첫 화면은 [`src/ui/home.ts:434`](src/ui/home.ts#L434), 지도는 [`src/ui/home.ts:424`](src/ui/home.ts#L424), 일정은 [`src/ui/go.ts:253`](src/ui/go.ts#L253)에서 부릅니다.
 
-## 화면을 만든 기준
+```ts
+const slow = setTimeout(() => this.say(words.slow), SLOW_MS);   // 3초
+try { const v = await work(); this.hide(); return v; }
+catch { this.say(words.fail, () => void this.watch(work, words)); }   // 다시 해 보기
+```
 
-운전석에서 바로 읽히도록 검은 바탕에 흰 글씨를 쓰고, 초록은 고른 것과 시간에만 씁니다. 휴대폰에서는 지도 위에 아래 판이 놓이고 접기, 절반, 다 펴기로 움직입니다. 색과 글꼴은 [`src/styles/base.css`](src/styles/base.css), 첫 화면은 [`src/styles/home.css`](src/styles/home.css), 장소와 지역 페이지는 [`src/styles/page.css`](src/styles/page.css)에 있습니다.
+장소 페이지의 작은 지도를 못 받으면 "지도를 못 받았어요. 아래 카카오맵 길 찾기를 써 주세요"가 나옵니다([`src/ui/mini.ts:22`](src/ui/mini.ts#L22)). 없는 주소는 [`src/pages/404.astro`](src/pages/404.astro)가 받습니다.
 
-폭 320px과 390px에서 옆으로 넘치는 화면이 없고 가장 작은 본문 글자는 14px입니다. [`scripts/check_screens.mjs`](scripts/check_screens.mjs)가 첫 화면과 일정 화면의 글자 겹침, 잘림, 단추 크기를 봅니다.
+## 휴대폰 화면
+
+지도가 화면을 채우고 그 위에 아래 판이 놓입니다. 판은 접기, 절반, 다 펴기 세 높이에서 멈추고, 다 편 뒤에는 판 안의 글만 움직입니다([`src/ui/sheet.ts:8`](src/ui/sheet.ts#L8)). 화면 전체는 구르지 않습니다.
+
+| 위에서부터 | 크기 | 까닭 |
+|---|---|---|
+| 충전소 이름이나 찾기 | 높이 56px, 위에 고정 | 지금 어느 충전소인지 늘 보입니다 |
+| 지도와 이름표 | 남은 자리 전부 | 이름표끼리 겹치면 점으로 줄입니다. 고른 곳은 줄이지 않습니다 |
+| 충전 시간 막대 | 높이 60px, 판과 함께 이동 | 시간을 줄이면 못 돌아올 곳이 바로 지워집니다 |
+| 고른 곳 이름 | 30px, 긴 이름은 27px과 23px | 가장 먼저 읽는 글자입니다 |
+| 남는 시간, AI의 말 | 16px, 18px | 갈지 말지 정하는 근거입니다 |
+| 출발하기 | 높이 56px, 바닥에 고정 | 엄지로 닿고, 글을 굴려도 사라지지 않습니다 |
+
+바탕은 검정(`#0b0c0d`), 글은 흰색(`#f3f4f4`)입니다. 초록(`#8ef0a8`)은 충전과 고른 곳처럼 지금 봐야 할 것에만 씁니다. 돌아설 때가 지나면 주황(`#ffb545`)으로 바뀝니다. 그라데이션, 이모지, 숫자 카드 격자는 쓰지 않습니다. 글꼴은 Pretendard 하나입니다.
+
+[`scripts/check_screens.mjs`](scripts/check_screens.mjs)가 폭 320, 390, 430px의 휴대폰 화면과 1280, 1408, 1920px의 차 화면을 열어 잽니다. 아래 값을 벗어나면 실패합니다.
+
+| 잰 것 | 기준 |
+|---|---|
+| 옆으로 넘침, 화면 전체 구르기 | 0px |
+| 가장 작은 글자 | 14px |
+| 단추 높이 | 휴대폰 44px, 차 76px |
+| 글자와 바탕의 대비 | 4.5:1 |
+| 지도 이름표와 단추의 겹침 | 0개 |
+
+스타일: [`src/styles/base.css`](src/styles/base.css)(색, 글꼴), [`src/styles/home.css`](src/styles/home.css)(첫 화면, 900px에서 휴대폰과 차가 나뉩니다), [`src/styles/go.css`](src/styles/go.css)(일정), [`src/styles/page.css`](src/styles/page.css)(장소, 지역)
+
+## 다시 여는 때
+
+충전은 되풀이되고 답은 매주 바뀝니다. 별표로 단골 충전소를 저장하면 첫 화면 맨 위에 "단골 충전소에 이번 주 새로 나온 곳"이 뜹니다([`src/lib/nearby.ts:23`](src/lib/nearby.ts#L23)). 누르면 그 가게가 바로 열립니다. 단골이 없으면 10km 안에서 가장 가까운 소식을 보여 줍니다. 가 본 곳은 빼고 고르고, 다녀와서 남긴 한 줄은 다음에 다시 보여 줍니다. 모두 휴대폰에만 저장합니다.
+
+"새로 나온 곳"은 지난주 같은 질문에서는 어느 AI도 말하지 않은 곳입니다.
 
 ## 실행
 
