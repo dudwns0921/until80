@@ -1,0 +1,38 @@
+---
+import Page from '../../layouts/Page.astro';
+import { CAT_NAME, STAY } from '../../lib/pick';
+import { walkMinutes } from '../../lib/engine';
+import { needMinutes, questionSlug, questionText, regionSlug, spots, type Spot } from '../../lib/pages';
+import { meta } from '../../lib/regions';
+import { path } from '../../lib/site';
+import { AI_NAMES, asked, genrank, kakaoWalk, openCheck, weekText } from '../../lib/words';
+export const getStaticPaths = () => spots().map((x) => ({ params: { slug: x.slug }, props: { x } }));
+const { x } = Astro.props as { x: Spot };
+const { place: p, need } = x;
+const stops = x.stops.slice(0, 5);
+const n = asked(p);
+const first = stops[0];
+const time = need === undefined ? '걸어갈 거리에 급속충전기가 없어요' : need <= 60 ? `급속충전 ${need}분이면 다녀와요` : '급속충전 60분 안에는 못 다녀와요';
+const each = AI_NAMES.map((name, k) => ({ name, v: p.by[k], of: p.of[k] })).sort((a, b) => b.v - a.v);
+const q = questionSlug(p);
+const app = (s: Spot['stops'][number]) => path(`?r=${encodeURIComponent(s.region)}&s=${encodeURIComponent(s.station.id)}`);
+---
+<Page title={`${p.name} (${x.region}): ${time} | 80%까지`} description={`${x.region} ${CAT_NAME[p.cat]} ${p.name}. AI에게 ${n}번 물었더니 ${p.sum}번 추천했어요. ${first ? `가장 가까운 급속충전소는 ${first.station.name}, 걸어서 약 ${walkMinutes(first.m)}분.` : `${time}.`}`} image={`og/p/${x.slug}.png`} go={first && app(first)} goText={first && '이 충전소에서 일정 짜기'}>
+  <p class="kick"><a href={path(`r/${regionSlug(x.region)}/`)}>{x.region}</a> · {CAT_NAME[p.cat]}</p>
+  <h1>{p.name}</h1>
+  <p class="lead"><b>{time}</b>{need !== undefined && `. 걸어서 왕복하고 ${STAY[p.cat]}분 머무는 시간이에요`}</p>
+  <p class="note">{p.addr}</p>
+
+  <h2>AI에게 {n}번 물었더니 {p.sum}번 추천했어요</h2>
+  <div class="dots" role="img" aria-label={`${n}번 중 ${p.sum}번`}>{Array.from({ length: n }, (_, k) => <s class={k < p.sum ? 'on' : ''} />)}</div>
+  {p.best.quote && <blockquote>“{p.best.quote}”</blockquote><p>{p.best.ai}의 말</p>}
+  {!p.best.quote && p.menu.length > 0 && <p class="lead">답변에 나온 메뉴는 {p.menu.slice(0, 3).map((m) => m.name).join(', ')}</p>}
+  <div class="links"><a href={genrank(p.entityUrl)} target="_blank" rel="noopener">GenRank 추천 기록</a><a href={genrank(p.questionUrl)} target="_blank" rel="noopener">AI 답변 원문</a></div>
+  <p class="cite">출처: GenRank.com · {weekText(meta.week)}까지 4주 · 질문 <a href={path(`q/${q}/`)}>{questionText(q)}</a></p>
+  <ul class="tbl">{each.map((a) => <li class={a.v ? '' : 'off'}><div><b>{a.name}</b><i>{a.of}번 중 {a.v}번</i></div></li>)}</ul>
+
+  <h2>걸어갈 수 있는 급속충전소</h2>
+  {stops.length ? <ul class="tbl">{stops.map((s) => <li><a href={app(s)}><b>{s.station.name}</b><i>{needMinutes(s.m, p.cat)}분 필요</i><small>급속 {s.station.kw}kW · 걸어서 약 {walkMinutes(s.m)}분 · {s.station.addr}</small></a></li>)}</ul> : <p class="lead">직선 540m 안에서 찾지 못했어요</p>}
+  <div class="links">{first && <a href={kakaoWalk(first.station, p)} target="_blank" rel="noopener">카카오맵 길 찾기</a>}<a href={openCheck(p.name, p.addr)} target="_blank" rel="noopener">영업 중인지 확인</a></div>
+  <p class="note">걷는 시간은 직선거리로 어림한 값이에요. 추천 횟수는 맛 점수가 아니에요</p>
+</Page>

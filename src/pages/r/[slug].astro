@@ -1,0 +1,23 @@
+---
+import Page from '../../layouts/Page.astro';
+import { byRegion, questionSlug, questionText, regionSlug, type Spot } from '../../lib/pages';
+import { CATS, CAT_NAME } from '../../lib/pick';
+import { meta } from '../../lib/regions';
+import { path } from '../../lib/site';
+import { asked, genrank, weekText } from '../../lib/words';
+export const getStaticPaths = () => [...byRegion()].map(([name, list]) => ({ params: { slug: regionSlug(name) }, props: { name, list } }));
+const { name, list } = Astro.props as { name: string; list: Spot[] };
+const { slug } = Astro.params;
+const ok = list.filter((x) => x.need !== undefined && x.need <= 40).length;
+const qs = [...new Set(list.map((x) => questionSlug(x.place)))];
+const groups = CATS.map((c) => ({ c, l: list.filter((x) => x.place.cat === c).slice(0, 12) })).filter((g) => g.l.length);
+---
+<Page title={`${name} 급속충전하는 동안 다녀올 곳 ${ok}곳 | 80%까지`} description={`${name}에서 AI가 추천한 ${list.length}곳 중 ${ok}곳은 급속충전 40분 안에 걸어서 다녀올 수 있어요. ${list.slice(0, 3).map((x) => x.place.name).join(', ')} 등.`} image={`og/r/${slug}.png`}>
+  <p class="kick"><a href={path('r/')}>지역별로 보기</a></p>
+  <h1>{name}</h1>
+  <p class="lead">AI가 추천한 {list.length}곳 중 <b>{ok}곳은 급속충전 40분 안에</b> 걸어서 다녀올 수 있어요</p>
+  <p class="cite">출처: <a href={genrank(list[0].place.questionUrl)} target="_blank" rel="noopener">GenRank.com</a> · {weekText(meta.week)}까지 4주</p>
+  {groups.map(({ c, l }) => <h2>{CAT_NAME[c]}</h2><ul class="tbl">{l.map(({ slug: s, place: p, need }) => <li class={need !== undefined && need <= 60 ? '' : 'off'}><a href={path(`p/${s}/`)}><b>{p.name}</b><i>{need === undefined ? '충전기 멂' : need <= 60 ? `${need}분이면 다녀와요` : '60분 넘음'}</i><small>AI가 {asked(p)}번 중 {p.sum}번 추천</small></a></li>)}</ul>)}
+  <h2>AI에게 물은 말</h2>
+  <ul class="tbl">{qs.map((q) => <li><a href={path(`q/${q}/`)}><b>{questionText(q)}</b><i>모두 보기</i></a></li>)}</ul>
+</Page>

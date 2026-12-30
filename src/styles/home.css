@@ -3,6 +3,8 @@
 .side{display:flex;flex-direction:column;min-height:0;padding:14px 26px 18px 30px;z-index:2;background:var(--bg)}
 .home[data-mode=near] :is(.top,.bat,.news,.pick,.say,.acts,.cats,.dock,.other,.own,.hand),.home[data-mode=rec] .choose{display:none}
 .choose{display:flex;flex-direction:column;min-height:0;flex:1;padding-top:14px}.choose h1{font-size:38px;font-weight:700;letter-spacing:-.045em;line-height:1.15}.choose .t{font-size:18px;color:var(--mid);margin-top:8px}.choose .sub{min-height:76px;font-size:18px;margin-top:auto}.choose .cite{margin-top:10px}
+.fact{display:block;padding:12px 0;border-top:1px solid var(--line);text-decoration:none}.fact b{display:block;font-size:17px}.fact small{font-size:15px;color:var(--go)}.choose .cite a{display:inline-block;padding:10px 0}
+@media (min-width:901px){.fact,.choose .cite .r{display:none}.choose .cite a{padding:0}}
 .chargers{list-style:none;padding:0;margin:14px 0 10px}.chargers button{width:100%;min-height:78px;padding:10px 0;text-align:left;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline}.chargers b,.chargers small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chargers b{font-size:20px;font-weight:600}.chargers i{font-style:normal;font-size:18px;font-weight:600;color:var(--go)}.chargers small{grid-column:1/-1;font-size:16px;color:var(--dim)}.chargers em{font-style:normal;font-weight:600;color:var(--go)}
 .top{display:flex;gap:8px;margin:0 -10px 0 -12px}
 .where{flex:1;min-width:0;min-height:76px;padding:0 12px;border-radius:12px;text-align:left}

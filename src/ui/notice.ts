@@ -7,6 +7,8 @@ export const FAIL_MS = 10_000;
 
 export class Notice {
   constructor(private el: HTMLElement) {}
+  /** 문구는 HTML 의 #oops 에 data-slow, data-fail, data-map-slow, data-map-fail 로 적혀 있다 */
+  words(of?: 'map') { const d = this.el.dataset; return of ? { slow: d.mapSlow!, fail: d.mapFail! } : { slow: d.slow!, fail: d.fail! }; }
   hide() { this.el.hidden = true; this.el.replaceChildren(); }
   say(text: string, retry?: () => void) {
     this.el.replaceChildren(text);

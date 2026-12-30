@@ -8,6 +8,8 @@
 
 ![휴대폰 화면: 주변 충전소, 추천, 시간 넣기, 일정, 돌아서기](docs/phone.png)
 
+![찾은 사실, 장소, 지역 페이지](docs/pages.png)
+
 ![차 화면: 추천, 답변 원문, 주행 중 잠금, 충전 끝](docs/car.png)
 
 ## 쓰는 순서
@@ -22,7 +24,25 @@
 
 휴대폰과 차는 서로 연결되어 있지 않습니다. QR 주소에 충전소, 장소, 시간만 담아 넘깁니다. 서버도 계정도 없습니다.
 
+## 따로 열리는 주소
+
+| 주소 | 수 | 담긴 것 |
+|---|---|---|
+| [`/found/`](https://elioground.com/until80/found/) | 1 | 아래의 찾은 사실과 해당 가게 목록 |
+| [`/p/장소/`](https://elioground.com/until80/p/차경-jeonju/) | 5,367 | 필요한 충전 시간, AI마다 추천한 횟수, 가까운 급속충전소 |
+| `/q/질문/` | 357 | AI에게 물은 말과 추천된 곳 |
+| [`/r/지역/`](https://elioground.com/until80/r/) | 80 | 카페, 식당, 가볼 곳 |
+| [`/b/브랜드/`](https://elioground.com/until80/b/) | 36 | AI마다 추천한 횟수 |
+
+모두 빌드할 때 HTML로 만들고 제목, 설명, 공유 그림([`src/lib/og.ts`](src/lib/og.ts))을 따로 답니다. 주소 목록은 [`sitemap.xml`](https://elioground.com/until80/sitemap.xml)에 있습니다. 추천 옆마다 GenRank.com 기록과 답변 원문 링크, 측정한 주가 있습니다([`src/pages/p/[slug].astro:30`](src/pages/p/[slug].astro#L30), [`src/ui/panel.ts:33`](src/ui/panel.ts#L33)).
+
 ## GenRank.com 자료에서 찾은 사실
+
+- **충전을 30분에서 40분으로 늘리면 다녀올 수 있는 식당이 173곳에서 2,813곳으로 16배가 됩니다.** AI가 추천한 식당 4,282곳 기준입니다. 25분 식사와 직선거리로 어림한 걷는 시간을 더한 값입니다.
+- **24번 물어 18번 넘게 나온 식당이 가장 많은 도시는 목포(4곳)입니다.**
+- **24번 모두 추천된 곳은 5,367곳 중 국립중앙박물관과 에버랜드뿐입니다.**
+
+위 세 가지는 [찾은 사실 화면](https://elioground.com/until80/found/)에서 가게 목록과 원문까지 볼 수 있고, [`src/lib/pages.ts:56`](src/lib/pages.ts#L56)이 빌드할 때마다 다시 셉니다.
 
 2026년 12월 27일 주의 답변 2,232개와 그 답에 붙은 4주 기록을 셌습니다.
 
@@ -61,6 +81,7 @@
 export GENRANK_API_KEY=...      # 저장소에는 넣지 않습니다
 python3 scripts/fetch.py week answers prev
 python3 scripts/build_data.py
+python3 scripts/questions.py
 ```
 
 ## 안 될 때 화면에 나오는 말
@@ -74,7 +95,13 @@ python3 scripts/build_data.py
 
 ![갈 곳이 없을 때, 자료를 못 받았을 때, 잘못된 QR, 그만하기](docs/states.png)
 
-코드: [`src/ui/notice.ts`](src/ui/notice.ts)
+문구는 HTML에 적혀 있습니다: [`src/pages/index.astro:51`](src/pages/index.astro#L51), [`src/pages/go.astro:8`](src/pages/go.astro#L8). 3초와 10초를 재는 코드는 [`src/ui/notice.ts`](src/ui/notice.ts)에 있습니다. 없는 주소는 [`src/pages/404.astro`](src/pages/404.astro)가 받습니다.
+
+## 화면을 만든 기준
+
+운전석에서 바로 읽히도록 검은 바탕에 흰 글씨를 쓰고, 초록은 고른 것과 시간에만 씁니다. 휴대폰에서는 지도 위에 아래 판이 놓이고 접기, 절반, 다 펴기로 움직입니다. 색과 글꼴은 [`src/styles/base.css`](src/styles/base.css), 첫 화면은 [`src/styles/home.css`](src/styles/home.css), 장소와 지역 페이지는 [`src/styles/page.css`](src/styles/page.css)에 있습니다.
+
+폭 320px과 390px에서 옆으로 넘치는 화면이 없고 가장 작은 본문 글자는 14px입니다. [`scripts/check_screens.mjs`](scripts/check_screens.mjs)가 첫 화면과 일정 화면의 글자 겹침, 잘림, 단추 크기를 봅니다.
 
 ## 실행
 

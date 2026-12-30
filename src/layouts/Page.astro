@@ -1,0 +1,14 @@
+---
+import Base from './Base.astro';
+import '../styles/page.css';
+import { path } from '../lib/site';
+interface Props { title: string; description: string; image?: string; go?: string; goText?: string }
+const { title, description, image, go = path(), goText = '내 주변 급속충전소에서 고르기' } = Astro.props;
+---
+<Base title={title} description={description} image={image}>
+  <main class="pg">
+    <nav class="bar"><a href={path()}>80%까지</a><a href={path('r/')}>지역별로 보기</a></nav>
+    <slot />
+    <div class="go"><a class="btn" href={go}>{goText}</a></div>
+  </main>
+</Base>

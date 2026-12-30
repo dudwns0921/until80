@@ -1,0 +1,20 @@
+---
+import Page from '../../layouts/Page.astro';
+import { questions, questionText, type Spot } from '../../lib/pages';
+import { meta } from '../../lib/regions';
+import { path } from '../../lib/site';
+import { asked, genrank, weekText } from '../../lib/words';
+export const getStaticPaths = () => [...questions()].map(([slug, list]) => ({ params: { slug }, props: { list } }));
+const { slug } = Astro.params;
+const { list } = Astro.props as { list: Spot[] };
+const text = questionText(slug!);
+const ok = list.filter((x) => x.need !== undefined && x.need <= 40).length;
+---
+<Page title={`${text} AI가 추천한 ${list.length}곳과 급속충전 시간 | 80%까지`} description={`AI에게 "${text}" 하고 물어 나온 ${list.length}곳 중 ${ok}곳은 급속충전 40분 안에 걸어서 다녀올 수 있어요. ${list.slice(0, 3).map((x) => x.place.name).join(', ')} 등.`} image={`og/q/${slug}.png`}>
+  <p class="kick">AI에게 물은 말</p>
+  <h1>{text}</h1>
+  <p class="lead">위치를 찾은 {list.length}곳 중 <b>{ok}곳은 급속충전 40분 안에</b> 걸어서 다녀올 수 있어요</p>
+  <div class="links"><a href={genrank(list[0].place.questionUrl)} target="_blank" rel="noopener">이 질문의 AI 답변 원문</a></div>
+  <p class="cite">출처: GenRank.com · {weekText(meta.week)}까지 4주</p>
+  <ul class="tbl">{list.map(({ slug: s, place: p, need }) => <li class={need !== undefined && need <= 60 ? '' : 'off'}><a href={path(`p/${s}/`)}><b>{p.name}</b><i>{need === undefined ? '충전기 멂' : need <= 60 ? `${need}분이면 다녀와요` : '60분 넘음'}</i><small>AI가 {asked(p)}번 중 {p.sum}번 추천 · {p.addr}</small></a></li>)}</ul>
+</Page>

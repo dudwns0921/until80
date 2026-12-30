@@ -1,0 +1,14 @@
+---
+import Page from '../../layouts/Page.astro';
+import { brands } from '../../lib/pages';
+import { meta } from '../../lib/regions';
+import { path } from '../../lib/site';
+import { asked, weekText } from '../../lib/words';
+const list = brands();
+---
+<Page title={`AI가 많이 추천한 브랜드 ${list.length}개 | 80%까지`} description={`충전소 가까이에 매장이 있는 카페와 식당 브랜드 ${list.length}개가 AI 답변에 몇 번 나왔는지 세었어요.`}>
+  <h1>브랜드로 보기</h1>
+  <p class="lead">동네 추천이 없는 충전소에서는 AI가 많이 추천한 브랜드의 가까운 매장을 보여 줘요</p>
+  <p class="cite">출처: <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com</a> · {weekText(meta.week)}까지 4주</p>
+  <ul class="tbl">{list.map(({ name, slug, place: p }) => <li><a href={path(`b/${slug}/`)}><b>{name}</b><i>{asked(p)}번 중 {p.sum}번</i></a></li>)}</ul>
+</Page>

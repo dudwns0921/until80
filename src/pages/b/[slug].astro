@@ -1,0 +1,22 @@
+---
+import Page from '../../layouts/Page.astro';
+import { brands, questionSlug, questionText } from '../../lib/pages';
+import { meta } from '../../lib/regions';
+import { path } from '../../lib/site';
+import { AI_NAMES, asked, genrank, weekText } from '../../lib/words';
+import type { Place } from '../../lib/types';
+export const getStaticPaths = () => brands().map(({ name, slug, place }) => ({ params: { slug }, props: { name, place } }));
+const { name, place: p } = Astro.props as { name: string; place: Place };
+const { slug } = Astro.params;
+const n = asked(p);
+---
+<Page title={`${name}: AI가 ${n}번 중 ${p.sum}번 추천한 브랜드 | 80%까지`} description={`AI에게 "${questionText(questionSlug(p))}" 하고 ${n}번 물었더니 ${name} 이름이 ${p.sum}번 나왔어요. 급속충전소에서 가까운 매장을 찾아 줘요.`} image={`og/b/${slug}.png`}>
+  <p class="kick"><a href={path('b/')}>브랜드로 보기</a></p>
+  <h1>{name}</h1>
+  <p class="lead">AI에게 {n}번 물었더니 <b>{p.sum}번</b> 추천했어요. 매장이 아니라 브랜드를 추천한 횟수예요</p>
+  <div class="dots" role="img" aria-label={`${n}번 중 ${p.sum}번`}>{Array.from({ length: n }, (_, k) => <s class={k < p.sum ? 'on' : ''} />)}</div>
+  {p.best.quote && <blockquote>“{p.best.quote}”</blockquote><p>{p.best.ai}의 말</p>}
+  <div class="links"><a href={genrank(p.entityUrl)} target="_blank" rel="noopener">GenRank 추천 기록</a><a href={genrank(p.questionUrl)} target="_blank" rel="noopener">AI 답변 원문</a></div>
+  <p class="cite">출처: GenRank.com · {weekText(meta.week)}까지 4주 · 질문 {questionText(questionSlug(p))}</p>
+  <ul class="tbl">{AI_NAMES.map((a, k) => <li class={p.by[k] ? '' : 'off'}><div><b>{a}</b><i>{p.of[k]}번 중 {p.by[k]}번</i></div></li>)}</ul>
+</Page>

@@ -1,0 +1,15 @@
+---
+import Page from '../../layouts/Page.astro';
+import { byRegion, regionSlug } from '../../lib/pages';
+import { meta } from '../../lib/regions';
+import { path } from '../../lib/site';
+import { weekText } from '../../lib/words';
+const list = [...byRegion()].map(([name, l]) => ({ name, n: l.length, ok: l.filter((x) => x.need !== undefined && x.need <= 40).length, top: l[0].place.name })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+---
+<Page title="지역별 AI 추천 맛집과 급속충전 시간 | 80%까지" description={`${list.length}개 지역에서 AI가 추천한 카페, 식당, 가볼 곳 중 급속충전 40분 안에 다녀올 수 있는 곳을 세었어요.`}>
+  <h1>지역별로 보기</h1>
+  <p class="lead">AI가 추천한 곳 중 급속충전 40분 안에 다녀올 수 있는 곳이에요</p>
+  <p class="cite">출처: <a href="https://www.genrank.com/ko-kr/r" target="_blank" rel="noopener">GenRank.com</a> · {weekText(meta.week)}까지 4주</p>
+  <div class="links"><a href={path('found/')}>충전 10분의 차이</a><a href={path('b/')}>브랜드로 보기</a></div>
+  <ul class="tbl">{list.map((r) => <li><a href={path(`r/${regionSlug(r.name)}/`)}><b>{r.name}</b><i>{r.n}곳 중 {r.ok}곳</i><small>가장 많이 추천된 곳 {r.top}</small></a></li>)}</ul>
+</Page>

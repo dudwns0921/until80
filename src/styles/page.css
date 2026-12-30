@@ -1,0 +1,22 @@
+.pg{max-width:720px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 20px calc(104px + env(safe-area-inset-bottom))}
+.pg .bar{display:flex;align-items:center;justify-content:space-between;min-height:52px}
+.pg .bar a{display:flex;align-items:center;min-height:44px;font-weight:700;font-size:18px;text-decoration:none}.pg .bar a+a{font-size:15px;font-weight:500;color:var(--dim)}
+.pg .kick{margin-top:18px;color:var(--dim);font-size:16px}
+.pg h1{margin-top:4px;font-size:clamp(32px,9vw,46px);line-height:1.18;letter-spacing:-.045em}
+.pg h2{margin-top:44px;font-size:22px;letter-spacing:-.035em}
+.pg .lead{margin-top:12px;font-size:18px;color:var(--mid)}.pg .lead b{color:var(--go)}
+.pg .note{margin-top:10px;font-size:15px;color:var(--dim)}
+.pg blockquote{margin-top:14px;font-size:20px;line-height:1.5}.pg blockquote+p{margin-top:6px;font-size:15px;color:var(--dim)}
+.pg .links{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:10px}.pg .links a{display:flex;align-items:center;min-height:44px;font-size:16px}
+.pg .cite{margin-top:6px;font-size:14px;color:var(--dim)}
+.pg .tbl{list-style:none;padding:0;margin-top:10px}
+.pg .tbl li{display:block;min-height:0;border-bottom:1px solid var(--line)}
+.pg .tbl li>a,.pg .tbl li>div{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center;min-height:64px;padding:11px 0;text-decoration:none}
+.pg .tbl b{font-size:18px}.pg .tbl i{font-style:normal;font-size:16px;font-weight:600;color:var(--go);text-align:right}.pg .tbl small{grid-column:1/-1;font-size:14px;color:var(--dim)}
+.pg .tbl .off i{color:var(--dim);font-weight:500}
+.dots{display:flex;gap:4px;margin-top:14px}.dots s{flex:0 1 26px;height:10px;border-radius:3px;background:#33383c}.dots s.on{background:var(--go)}
+.climb{list-style:none;padding:0;margin-top:18px}.climb li{display:grid;grid-template-columns:52px 1fr 84px;gap:12px;align-items:center;min-height:44px;font-size:16px;color:var(--mid)}
+.climb span{height:14px;border-radius:4px;background:#33383c;width:max(3px,calc(var(--v)*100%))}.climb em{font-style:normal;text-align:right;font-weight:600}
+.climb .hot{color:var(--ink);font-weight:700}.climb .hot span{background:var(--go)}
+.pg .go{position:fixed;left:0;right:0;bottom:0;padding:10px 20px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}.pg .go .btn{max-width:680px;margin:0 auto}
+.pg .cite a,.pg .kick a{display:inline-flex;align-items:center;min-height:44px}

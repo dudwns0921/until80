@@ -246,8 +246,8 @@ async function boot() {
     m.show(x.station, 0, [{ id: x.place.id, lat: x.place.lat, lng: x.place.lng, state: 'sel', above: x.place.lat > x.station.lat, html: `${esc(x.place.name)}<small>걸어서 약 ${walkMinutes(x.m)}분</small>`, label: x.place.name }], { top: 90, right: 90, bottom: board.size('half') + 80, left: 90 });
     map = m;
     tick();
-  }, { slow: '지도가 오래 걸려요', fail: '지도를 못 받았어요. 일정은 그대로 쓸 수 있어요' });
+  }, notice.words('map'));
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 window.addEventListener('hashchange', () => location.reload());
-void notice.watch(boot, { slow: '자료가 오래 걸려요', fail: '자료를 못 받았어요. 연결을 확인해 주세요' });
+void notice.watch(boot, notice.words());

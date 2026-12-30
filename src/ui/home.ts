@@ -402,7 +402,7 @@ async function route() {
   // 첫 화면은 현위치다. 위치를 못 얻으면 위에서 연 단골이나 예시 둘레가 남는다.
   if (!mine) locate(true);
 }
-const words = { slow: '자료가 오래 걸려요. 조금만 기다려 주세요', fail: '자료를 못 받았어요. 연결을 확인해 주세요' };
+const words = notice.words();
 const redraw = () => { if (nearMode()) { if (center) drawNear(center); } else if (region) draw(); };
 const drawMap = () => void notice.watch(async () => {
   if (map) return;
@@ -411,7 +411,7 @@ const drawMap = () => void notice.watch(async () => {
     else if (list.some((c) => c.fits && c.place.id === id)) { picked = id; draw(); }
   } });
   redraw();
-}, { slow: '지도가 오래 걸려요. 추천은 먼저 볼 수 있어요', fail: '지도를 못 받았어요. 추천은 그대로 쓸 수 있어요' });
+}, notice.words('map'));
 matchMedia('(max-width: 900px)').addEventListener('change', redraw);
 addEventListener('popstate', () => void notice.watch(route, words));
 void notice.watch(route, words);
