@@ -2,6 +2,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import qrcode from 'qrcode-generator';
 import { chargeMinutes } from '../lib/engine';
 import { encodeGo } from '../lib/handoff';
+import { readLive, type Live } from '../lib/live';
 import { choices, EXAMPLE, freshNear, reach, topCat, type Cat, type Choice } from '../lib/pick';
 import { nearest, steady, type Hit, type Row } from '../lib/nearby';
 import { load, save, toggleFav, type Car } from '../lib/store';
@@ -27,7 +28,8 @@ let list: Choice[] = [];
 const seen = new Map<string, string>(); // 단골 충전소를 마지막으로 본 주
 for (const f of saved.favs) seen.set(f.station, f.seenWeek);
 
-const car = (): Car => saved.car ?? { cap: EXAMPLE.cap, now: EXAMPLE.now, target: EXAMPLE.target };
+let live: Live | undefined; // 차량 앱이 알려 준 값. 있으면 직접 넣은 값보다 먼저다
+const car = (): Car => live ?? saved.car ?? { cap: EXAMPLE.cap, now: EXAMPLE.now, target: EXAMPLE.target };
 const phone = () => matchMedia('(max-width: 900px)').matches;
 
 async function getRegion(slug: string): Promise<Region> {
@@ -48,14 +50,14 @@ function swap(el: HTMLElement, html: string, move: boolean) {
 let shown = '';
 function draw() {
   list = choices(region, station, cat, minutes, saved.visited);
-  const best = list.find((c) => c.fits && c.place.id === picked) ?? list[0];
+  const best = live?.done ? undefined : (list.find((c) => c.fits && c.place.id === picked) ?? list[0]);
   const fits = best?.fits ? best : undefined;
-  const key = `${station.id}/${cat}/${fits?.place.id ?? 'none'}`;
-  swap($('pick'), pickHtml(best, cat, minutes), key !== shown);
-  swap($('say'), sayHtml(best, cat, region.week), key !== shown);
+  const key = `${station.id}/${cat}/${fits?.place.id ?? (live?.done ? 'done' : 'none')}`;
+  swap($('pick'), live?.done ? '<h1>충전이<br>끝났어요</h1><p class="t">이제 출발하세요</p>' : pickHtml(best, cat, minutes), key !== shown);
+  swap($('say'), live?.done ? '' : sayHtml(best, cat, region.week), key !== shown);
   shown = key;
 
-  const ok = list.filter((c) => c.fits);
+  const ok = live?.done ? [] : list.filter((c) => c.fits);
   const gone = station.near.length - station.near.filter((n) => !saved.visited.includes(n.place)).length;
   $('undo').hidden = !gone;
   $('undo').textContent = `가 본 곳 ${gone}곳을 빼고 골랐어요. 다시 넣기`;
@@ -72,7 +74,7 @@ function draw() {
 
   const c = car();
   $('stn').textContent = station.name;
-  $('carline').textContent = saved.car?.typed ? `직접 넣은 시간 · ${station.kw}kW` : `${saved.car ? '넣은 배터리' : '예시 차량'} ${c.now}%에서 ${c.target}%까지 · ${station.kw}kW`;
+  $('carline').textContent = live ? `${live.done ? '충전 끝' : live.left ? '충전 중, 차가 알려 준 시간' : `내 차 ${c.now}%에서 ${c.target}%까지`} · ${station.kw}kW` : saved.car?.typed ? `직접 넣은 시간 · ${station.kw}kW` : `${saved.car ? '넣은 배터리' : '예시 차량'} ${c.now}%에서 ${c.target}%까지 · ${station.kw}kW`;
   $('bat').style.setProperty('--n', String(c.now / 100));
   $('bat').style.setProperty('--t', String(Math.max(c.now, c.target) / 100));
   const fav = saved.favs.some((f) => f.station === station.id);
@@ -108,10 +110,13 @@ function news() {
 }
 
 function timeFromCar() {
+  if (live?.left) return void (minutes = live.left);
+  if (live?.done) return void (minutes = 5);
   const c = car();
   if (c.typed) return void (minutes = c.typed);
   const r = chargeMinutes({ capacityKwh: c.cap, nowPct: c.now, targetPct: c.target, chargerKw: station.kw });
   if (!('error' in r)) minutes = Math.max(5, r.minutes);
+  else if (live) minutes = 5; // 차가 이미 다 찼다
 }
 
 async function open(slug: string, id: string, chosen = true) {
@@ -130,6 +135,16 @@ async function open(slug: string, id: string, chosen = true) {
   saved = { ...saved, ...(chosen ? { chosen: { region: slug, station: id } } : {}), favs: saved.favs.map((f) => (f.station === id ? { ...f, seenWeek: r.week } : f)) };
   save(saved);
 }
+
+/** 차량 앱이 배터리나 충전 상태가 바뀔 때마다 부른다. 고른 가게는 그대로 둔다. */
+Object.assign(window, {
+  until80Car(v: unknown) {
+    live = readLive(v);
+    if (!station || root.dataset.mode !== 'rec') return;
+    timeFromCar();
+    draw();
+  },
+});
 
 const setMinutes = (n: number) => { minutes = Math.min(60, Math.max(5, n)); draw(); };
 $('dial').addEventListener('input', (e) => setMinutes(Number((e.target as HTMLInputElement).value)));

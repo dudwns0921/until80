@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.elioground.until80'
+    compileSdk 36
+    useLibrary 'android.car'
+    defaultConfig {
+        applicationId 'com.elioground.until80'
+        minSdk 29
+        targetSdk 34
+        versionCode 1
+        versionName '0.1'
+        // 이 컴퓨터의 웹을 보려면 -PhomeUrl=http://localhost:4321/ (localhost 라야 현위치가 허용된다)
+        resValue 'string', 'home_url', providers.gradleProperty('homeUrl').getOrElse('https://elioground.com/until80/')
+    }
+    buildFeatures { resValues true }
+}
