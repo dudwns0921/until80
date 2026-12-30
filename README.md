@@ -3,6 +3,7 @@
 **급속충전하는 동안 어디까지 다녀올 수 있을까요?** 충전기 앞에 차를 세운 운전자가 내리기 전에 여는 웹입니다. AI가 자주 추천한 카페, 식당, 가볼 곳 중 충전이 끝나기 전에 걸어서 돌아올 수 있는 곳만 남깁니다.
 
 - 써 보기: https://elioground.com/until80/ (가입 없음)
+- 시연 영상: https://youtu.be/3vNUpY-pjDs (1분)
 - 출처: [GenRank.com](https://www.genrank.com/ko-kr)
 
 ![휴대폰 화면: 주변 충전소, 추천, 시간 넣기, 일정, 돌아서기](docs/phone.png)
