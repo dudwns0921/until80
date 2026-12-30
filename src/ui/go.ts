@@ -15,6 +15,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const root = document.querySelector<HTMLElement>('.gopage')!;
 const base = root.dataset.base!;
 const sheet = $('sheet');
+const panel = $('panel');
 const MIN = 60_000;
 const KEY = 'until80-go';
 /** 신호가 끊겨도 이어지도록 고른 곳까지 통째로 이 기기에 둔다. */
@@ -61,9 +62,11 @@ function frame(name: string, html: string, warn = false) {
   view = name;
   sheet.innerHTML = (virtual ? '<p class="tag">차량 앱의 가상 알림으로 열었어요</p>' : '') + html;
   sheet.classList.toggle('warn', warn);
-  sheet.style.animation = 'none';
-  void sheet.offsetWidth;
-  sheet.style.animation = '';
+  panel.style.animation = 'none';
+  void panel.offsetWidth;
+  panel.style.animation = '';
+  // 단계가 바뀌면 접어 둔 판을 다시 펴서 새 안내를 보인다
+  fold(false);
   return true;
 }
 
@@ -161,6 +164,27 @@ function tick() {
 }
 const bar = (k: number) => { sheet.querySelector<HTMLElement>('.bar .b')!.style.transform = `scaleX(${Math.min(1, Math.max(0, k))})`; };
 
+// ---- 판 접고 펴기. 손잡이를 끌어내리면 접히고 끌어올리면 펴진다. 누르면 바뀐다.
+function fold(low: boolean) {
+  panel.classList.toggle('low', low);
+  const g = $('grab');
+  g.setAttribute('aria-expanded', String(!low));
+  g.setAttribute('aria-label', low ? '일정 판 펴기' : '일정 판 접기');
+}
+{
+  const g = $('grab');
+  let y0: number | undefined;
+  g.addEventListener('pointerdown', (e) => { y0 = e.clientY; g.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointerup', (e) => {
+    if (y0 === undefined) return;
+    const dy = e.clientY - y0;
+    y0 = undefined;
+    fold(Math.abs(dy) < 12 ? !panel.classList.contains('low') : dy > 0);
+  });
+  g.addEventListener('pointercancel', () => { y0 = undefined; });
+  g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fold(!panel.classList.contains('low')); } });
+}
+
 // ---- 화면이 켜져 있을 때의 소리와 진동
 let audio: AudioContext | undefined;
 const wake = () => { try { audio ??= new AudioContext(); void audio.resume(); } catch { /* 소리를 못 쓰는 브라우저 */ } };
@@ -217,7 +241,7 @@ $('fix').addEventListener('submit', (e) => {
   $<HTMLDialogElement>('d-fix').close();
   tick();
 });
-$('d-fix').addEventListener('click', (e) => { if (e.target === $('d-fix')) $<HTMLDialogElement>('d-fix').close(); });
+$('d-fix').addEventListener('click', (e) => { if (e.target === $('d-fix') || (e.target as HTMLElement).closest('[data-close]')) $<HTMLDialogElement>('d-fix').close(); });
 
 const notice = new Notice($('oops'));
 async function boot() {

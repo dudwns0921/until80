@@ -11,3 +11,16 @@
 .why{border-top:1px solid var(--line);padding:14px 0 16px}.why .w{font-size:15px;color:var(--dim)}.why .q{font-size:18px;margin:4px 0 10px}.why .wk{font-size:16px}.src{display:flex;gap:18px;font-size:15px}.src a{padding:11px 0;color:var(--mid)}.cite{font-size:14px;color:var(--dim)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.one{width:100%;margin-top:8px}.msg{font-size:15px;color:var(--dim);margin-top:12px;text-align:center}
 .warn .n,.warn h1{color:var(--go)}.warn h1{animation:beat 1.2s ease-in-out 3}@keyframes beat{50%{transform:scale(1.03)}}
+/* 충전기에 뜬 남은 시간. 휴대폰에서는 아래에서 올라오는 판으로 띄운다 */
+#d-fix .dh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#d-fix .x{flex:none;width:44px;height:44px;margin-right:-10px;border-radius:12px;display:grid;place-items:center}#d-fix .x svg{width:22px;fill:none;stroke:var(--dim);stroke-width:2;stroke-linecap:round}
+#d-fix .hint{margin-top:8px;font-size:15px;line-height:1.5;color:var(--dim)}
+#d-fix .field{margin-top:20px}#d-fix .unit{position:relative;display:block}#d-fix .unit input{padding-right:48px;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+#d-fix .unit b{position:absolute;right:16px;top:calc(50% + 3px);transform:translateY(-50%);font-size:18px;font-weight:600;color:var(--dim);pointer-events:none}
+#d-fix input::-webkit-inner-spin-button,#d-fix input::-webkit-outer-spin-button{appearance:none;margin:0}#d-fix input{appearance:textfield;-moz-appearance:textfield}
+#d-fix .btn{margin-top:20px}
+@media (max-width:600px){#d-fix{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0}#d-fix .in{padding:22px 20px calc(20px + env(safe-area-inset-bottom))}}
+/* 접힌 판은 맨 위 안내만 남기고 지도를 넓힌다 */
+.grab{display:flex;justify-content:center;align-items:center;width:calc(100% + 40px);height:30px;margin:-22px -20px 4px;touch-action:none;cursor:grab}.grab i{width:44px;height:5px;border-radius:3px;background:#4a5055}
+.sheet #sheet{transition:max-height .3s cubic-bezier(.2,.8,.2,1)}.sheet.low #sheet{max-height:146px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+.sheet.low{padding-bottom:calc(8px + env(safe-area-inset-bottom))}.gopage:has(.sheet.low) .gm{min-height:calc(100dvh - 160px)}
