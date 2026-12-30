@@ -42,8 +42,8 @@ sh('am', 'force-stop', '--user', user, APP); start(); await wait(5000);
 ok('시작: 충전소 고르기', (await now()).mode === 'near', JSON.stringify(await now())); shot('1-near');
 sh('cmd', 'location', 'set-location-enabled', 'true', '--user', user); adb('emu', 'geo', 'fix', '127.0559', '37.5446');
 await run(`document.getElementById('near').click()`);
-for (let i = 0; i < 9; i++) { await wait(1000); adb('emu', 'geo', 'fix', '127.0559', '37.5446'); if (/가까운 순서/.test(await run(`document.getElementById('near-note').textContent`))) break; }
-ok('현위치', /가까운 순서/.test(await run(`document.getElementById('near-note').textContent`)), await run(`document.querySelector('#chargers').innerText.split('\\n')[0]`));
+for (let i = 0; i < 9; i++) { await wait(1000); adb('emu', 'geo', 'fix', '127.0559', '37.5446'); if (/가까운 .*순서/.test(await run(`document.getElementById('near-note').textContent`))) break; }
+ok('현위치', /가까운 .*순서/.test(await run(`document.getElementById('near-note').textContent`)), await run(`document.querySelector('#chargers').innerText.split('\\n')[0]`));
 ok('차 안인 것을 안다', await run(`document.documentElement.classList.contains('in-car')`));
 await run(`document.querySelector('#chargers button, #chargers a').click()`); await wait(3500);
 const a = await now(); ok('충전 전: 내 차 배터리', /내 차 34%에서 80%/.test(a.car), JSON.stringify(a)); shot('2-before');
